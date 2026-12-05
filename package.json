@@ -1,0 +1,14 @@
+{
+  "name": "ayushonbrands",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -n api,web -c blue,yellow \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "import": "npm run import --prefix server --",
+    "db:init": "npm run db:init --prefix server",
+    "db:test": "npm run db:test --prefix server"
+  },
+  "devDependencies": { "concurrently": "^9.0.0" }
+}
