@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext.jsx';
 
 export default function Header({ dark, toggle }) {
   const [pct, setPct] = useState(0);
+  const { user, logout, openAuth } = useAuth();
   const onPost = useLocation().pathname.startsWith('/post/');
   useEffect(() => {
     const f = () => {
@@ -25,6 +27,19 @@ export default function Header({ dark, toggle }) {
           <NavLink to="/contact" className={cls}>Contact</NavLink>
           <button type="button" onClick={toggle} aria-label="Toggle dark mode">{dark ? '☀️' : '🌙'}</button>
         </nav>
+        <div className="hau">
+          {user ? (
+            <>
+              <span className="hu" title={user.email}><i>{user.name.charAt(0).toUpperCase()}</i><em>{user.name.split(' ')[0]}</em></span>
+              <button type="button" className="hb" onClick={logout}>Log out</button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="hb" onClick={() => openAuth('login')}>Log in</button>
+              <button type="button" className="hb fill" onClick={() => openAuth('signup')}>Sign up</button>
+            </>
+          )}
+        </div>
       </div>
       {onPost && <div className="pb"><i style={{ width: pct + '%' }} /></div>}
     </header>

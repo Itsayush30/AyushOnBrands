@@ -42,6 +42,10 @@ export async function initDb() {
   const file = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../sql/schema.sql');
   const sql = fs.readFileSync(file, 'utf8').replace(/^\s*--.*$/gm, '');
   for (const stmt of sql.split(';').map((s) => s.trim()).filter(Boolean)) await pool.query(stmt);
+
+  // Existing databases: add comments.user_id (links a comment to the logged-in account).
+  const col = await one("SHOW COLUMNS FROM comments LIKE 'user_id'");
+  if (!col) await pool.query('ALTER TABLE comments ADD COLUMN user_id INT NULL, ADD INDEX idx_comments_user (user_id)');
 }
 
 export const CATEGORIES = [

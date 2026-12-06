@@ -24,7 +24,7 @@ npm run dev                # web: http://localhost:5173   api: http://localhost:
 Admin: http://localhost:5173/admin · Health: http://localhost:4000/api/health
 
 ## Tables
-`articles`, `comments`, `messages` – defined in `server/sql/schema.sql` (you can also paste it into phpMyAdmin > SQL).
+`articles`, `comments`, `messages`, `users` – defined in `server/sql/schema.sql` (you can also paste it into phpMyAdmin > SQL).
 
 ## Production
 ```bash
@@ -38,9 +38,19 @@ Set the same variables from `server/.env` in your host's environment-variables p
 | GET | /api/articles?category=&q= | – |
 | GET | /api/articles/:slug | – |
 | GET | /api/categories | – |
-| GET/POST | /api/articles/:slug/comments | – (new comments need approval) |
+| GET | /api/articles/:slug/comments | – |
+| POST | /api/articles/:slug/comments | reader login required (new comments need approval unless `AUTO_APPROVE_USER_COMMENTS=true`) |
+| POST | /api/users/signup, /api/users/login | – (returns a reader token) |
+| GET | /api/users/me | reader |
 | POST | /api/contact | – |
 | POST | /api/auth/login | – |
 | GET/POST/PUT/DELETE | /api/admin/articles | admin |
 | GET/PATCH/DELETE | /api/admin/comments | admin |
 | GET | /api/admin/messages | admin |
+
+## Reader accounts (optional login)
+Visitors can read everything without an account. **Log in / Sign up** buttons sit in the header; an account is only needed to comment.
+- Sign up takes name, email and password (8+ chars). Passwords are stored as bcrypt hashes; the email is never shown publicly.
+- Logged-in comments show the account name. Guests who try to comment get a "log in first" pop-up, and what they typed is kept.
+- The new `users` table and `comments.user_id` column are created automatically on server start (existing data is kept).
+- `AUTO_APPROVE_USER_COMMENTS=true` in `server/.env` publishes logged-in comments immediately instead of waiting in /admin.

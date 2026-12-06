@@ -19,6 +19,32 @@ nav a:hover,nav a.on{color:#fff;border-bottom:2px solid var(--butter)}
 nav button{background:none;border:0;cursor:pointer;margin-left:18px;font-size:18px}
 .pb{position:absolute;left:0;right:0;bottom:0;height:3px}.pb i{display:block;height:100%;background:var(--butter)}
 
+/* login / sign up */
+.hd nav{margin-left:auto}
+.hau{display:flex;align-items:center;gap:10px;margin-left:22px}
+.hb{font:inherit;font-size:15px;font-weight:600;line-height:1.5;color:#fff;background:transparent;border:1.5px solid rgba(255,255,255,.35);border-radius:99px;padding:3px 16px;cursor:pointer;transition:all .2s}
+.hb:hover{border-color:#fff}
+.hb.fill{background:var(--butter);border-color:var(--butter);color:#14283d}
+.hb.fill:hover{transform:translateY(-1px)}
+.hu{display:inline-flex;align-items:center;gap:8px;color:#fff;font-weight:600;font-size:15px}
+.hu i{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:var(--butter);color:#14283d;font-style:normal;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.hu em{font-style:normal;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mb.am{text-align:left;max-width:400px}
+.am h3{font-size:24px;padding-right:28px}
+.tabs{display:flex;gap:4px;background:var(--tint);border-radius:99px;padding:4px;margin:14px 0 16px}
+.tabs button{flex:1;border:0;background:none;font:inherit;font-weight:600;font-size:15px;color:var(--mute);border-radius:99px;padding:5px 10px;cursor:pointer}
+.tabs button.on{background:var(--navy);color:#fff}
+.am form{gap:12px}
+.am label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
+.am .btn{justify-self:stretch;text-align:center}
+.am .btn:disabled{opacity:.6;cursor:wait}
+.am p.ar{background:var(--tint);border-left:4px solid var(--butter);border-radius:8px;padding:8px 12px;font-size:15px;color:var(--ink);margin:0 0 12px}
+.am p.er{color:#c0392b;font-size:14px;margin:0}
+:root.dark .am p.er{color:#ff8a80}
+.am p.sw{text-align:center;font-size:14px;margin:14px 0 0}
+.lk{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--blue);cursor:pointer;text-decoration:underline}
+.as{font-size:15px;color:var(--mute)}.as b{color:var(--ink)}
+
 /* hero + cards */
 .hero{padding:56px 0 28px;display:flex;align-items:center;justify-content:space-between;gap:40px}
 .hero h1{font-size:clamp(30px,5vw,48px);max-width:700px}
@@ -151,6 +177,11 @@ input:not([type=checkbox]),textarea,select{width:100%;padding:12px 14px;border:1
   .hd .w{height:auto;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
   nav{width:100%;display:flex;justify-content:space-between;align-items:center}
   nav a,nav button{margin-left:0;font-size:14px}
+  .logo{order:1;font-size:19px}
+  .hau{order:2;margin-left:0;gap:6px}
+  .hd nav{order:3;margin-left:0}
+  .hb{font-size:13px;padding:1px 11px}
+  .hu{font-size:13px}.hu em{max-width:70px}
   .hero{flex-direction:column-reverse;text-align:center;padding-top:36px}
   .hp{width:180px;height:180px}.pc{flex:0 0 auto}
   .ct,.two,.xp{grid-template-columns:1fr}
