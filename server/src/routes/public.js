@@ -13,6 +13,14 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 // Express 4 does not catch async errors by itself, so wrap handlers.
 const h = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
+// Serves uploaded cover images straight from the database.
+r.get('/images/:id', h(async (req, res) => {
+  const img = await one('SELECT mime,data FROM images WHERE id=?', [Number(req.params.id) || 0]);
+  if (!img) return res.status(404).json({ error: 'Not found' });
+  res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  res.type(img.mime).send(img.data);
+}));
+
 r.get('/categories', h(async (_req, res) => {
   const rows = await query('SELECT category, COUNT(*) AS n FROM articles WHERE published=1 GROUP BY category');
   const map = Object.fromEntries(rows.map((x) => [x.category, x.n]));
@@ -33,6 +41,10 @@ r.get('/articles/:slug', h(async (req, res) => {
   const a = await one('SELECT * FROM articles WHERE slug=? AND published=1', [req.params.slug]);
   if (!a) return res.status(404).json({ error: 'Not found' });
   await run('UPDATE articles SET views=views+1 WHERE id=?', [a.id]);
+  if (a.custom_html) {
+    const st = await one("SELECT v FROM settings WHERE k='article_style'");
+    a.global_style = st ? st.v : '';
+  }
   res.json(a);
 }));
 

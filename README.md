@@ -24,7 +24,7 @@ npm run dev                # web: http://localhost:5173   api: http://localhost:
 Admin: http://localhost:5173/admin · Health: http://localhost:4000/api/health
 
 ## Tables
-`articles`, `comments`, `messages`, `users`, `feedback` – defined in `server/sql/schema.sql` (you can also paste it into phpMyAdmin > SQL).
+`articles`, `comments`, `messages`, `users`, `feedback`, `images` – defined in `server/sql/schema.sql` (you can also paste it into phpMyAdmin > SQL).
 
 ## Production
 ```bash
@@ -37,6 +37,7 @@ Set the same variables from `server/.env` in your host's environment-variables p
 |---|---|---|
 | GET | /api/articles?category=&q= | – |
 | GET | /api/articles/:slug | – |
+| GET | /api/images/:id | – (images uploaded from the admin panel, stored in MySQL) |
 | GET | /api/categories | – |
 | GET | /api/articles/:slug/comments | – |
 | POST | /api/articles/:slug/comments | reader login required (published immediately) |
@@ -46,6 +47,7 @@ Set the same variables from `server/.env` in your host's environment-variables p
 | POST | /api/contact | – |
 | POST | /api/auth/login | – |
 | GET/POST/PUT/DELETE | /api/admin/articles | admin |
+| POST | /api/admin/upload | admin (raw image body, JPG/PNG/GIF/WebP, max 5 MB) |
 | GET/PATCH/DELETE | /api/admin/comments | admin |
 | GET | /api/admin/messages | admin |
 | GET/DELETE | /api/admin/feedback | admin |
@@ -57,3 +59,16 @@ Visitors can read everything without an account. **Log in / Sign up** buttons si
 - The new `users` table and `comments.user_id` column are created automatically on server start (existing data is kept).
 - Comments go live immediately. You can still hide or delete any comment in /admin > comments.
 - **Feedback:** logged-in readers can send a star rating, a type and a message from the floating Feedback button or the footer link. Read it in /admin > feedback (table `feedback`).
+
+## Image upload (cover images)
+In **/admin > New/Edit article** the cover image is now a file upload instead of a URL. The picture is saved in the `images` table and served from `/api/images/<id>`, so the blog reads it straight from your database. Big photos are shrunk in the browser first (max 1920 px wide). Old articles that still use an image URL keep working.
+
+## Custom HTML article body
+Tick **Custom HTML design** in the editor and paste your own HTML (a full `<!doctype html>` page, or just markup with its own `<style>`).
+- The header, footer, title, author line, read time, views, share buttons and comments stay exactly as they are; only the article body is replaced by your design.
+- Your HTML is shown inside an isolated frame, so your CSS can never change the site, and the site CSS never changes your design. The frame grows to fit your content.
+- Dark mode: the frame's `<html>` gets class `dark` when the site is in dark mode, so you can write `html.dark .card{...}`.
+- Supported: inline CSS, `<style>`, Google Fonts, images (`https://` links or images uploaded with *Upload image & get link*), CSS animations, `<details>`.
+- Not supported: JavaScript (scripts are blocked for safety), and CSS/fonts loaded from CDNs other than Google Fonts.
+- Untick the box to get the old behaviour (sanitized body styled by the site's CSS: `.def`, `.two > .box`, …). Existing articles stay in that mode.
+- A new column `articles.body_type` is added automatically on server start.

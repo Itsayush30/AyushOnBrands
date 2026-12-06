@@ -215,3 +215,6 @@ input:not([type=checkbox]),textarea,select{width:100%;padding:12px 14px;border:1
   .mh{display:block;margin:10px 0 4px}
 }
 @media(max-width:600px){body{font-size:17px}.au{flex-direction:column;text-align:center}}
+
+/* custom-HTML article body (sandboxed frame) */
+.af{display:block;width:100%;border:0;background:transparent;margin:8px 0}

@@ -46,6 +46,10 @@ export async function initDb() {
   // Existing databases: add comments.user_id (links a comment to the logged-in account).
   const col = await one("SHOW COLUMNS FROM comments LIKE 'user_id'");
   if (!col) await pool.query('ALTER TABLE comments ADD COLUMN user_id INT NULL, ADD INDEX idx_comments_user (user_id)');
+
+  // Existing databases: add articles.custom_html (1 = body is your own full HTML, shown exactly as written).
+  const ch = await one("SHOW COLUMNS FROM articles LIKE 'custom_html'");
+  if (!ch) await pool.query('ALTER TABLE articles ADD COLUMN custom_html TINYINT(1) NOT NULL DEFAULT 0');
 }
 
 export const CATEGORIES = [

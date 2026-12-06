@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { SITE } from '../config.js';
-import { api, fmtDate } from '../api.js';
+import { api, fmtDate, imgSrc } from '../api.js';
 import { useFetch } from '../useFetch.js';
+import ArticleFrame from '../components/ArticleFrame.jsx';
 import Share from '../components/Share.jsx';
 import { PostSkeleton, CommentSkeletons } from '../components/Skeleton.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -64,9 +65,11 @@ export default function Post({ openCoffee }) {
         <img src={SITE.photo} alt="" />
         <div><strong>{SITE.authorName}</strong><div className="meta">{fmtDate(a.created_at)} · {a.read_time} · {a.views} views</div></div>
       </div>
-      <img className={'cover' + (coverReady ? '' : ' sk')} src={a.image} alt={a.title} onLoad={() => setCoverReady(true)} onError={() => setCoverReady(true)} />
+      <img className={'cover' + (coverReady ? '' : ' sk')} src={imgSrc(a.image)} alt={a.title} onLoad={() => setCoverReady(true)} onError={() => setCoverReady(true)} />
       <Share title={a.title} />
-      <div className="body" dangerouslySetInnerHTML={{ __html: a.body }} />
+      {a.custom_html
+        ? <ArticleFrame html={a.body} head={a.global_style} />
+        : <div className="body" dangerouslySetInnerHTML={{ __html: a.body }} />}
       <Share title={a.title} />
       <div className="sup">
         <h3>Enjoyed this article?</h3>
