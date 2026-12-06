@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fmtDate } from '../api.js';
 
 export default function ArticleCard({ a }) {
+  const [ready, setReady] = useState(false); // shimmer until the cover image has loaded
   return (
     <Link className="card" to={`/post/${a.slug}`}>
-      <img src={a.image} alt="" loading="lazy" />
+      <img className={ready ? '' : 'sk'} src={a.image} alt="" loading="lazy" onLoad={() => setReady(true)} onError={() => setReady(true)} />
       <div className="cb">
         <span className="tag">{a.category}</span>
         <h2>{a.title}</h2>

@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { useFetch } from '../useFetch.js';
 import ArticleCard from '../components/ArticleCard.jsx';
 import Social from '../components/Social.jsx';
+import { CardSkeletons } from '../components/Skeleton.jsx';
 
 export default function Home() {
   const { data, loading } = useFetch(() => api.articles());
@@ -25,7 +26,7 @@ export default function Home() {
       </section>
       <div className="sec"><h2 className="sh">Latest insights</h2><Link className="back" to="/insights">View all →</Link></div>
       <div className="grid">
-        {loading ? <p>Loading…</p> : data.slice(0, 6).map((a) => <ArticleCard key={a.id} a={a} />)}
+        {loading ? <CardSkeletons n={6} /> : (data || []).slice(0, 6).map((a) => <ArticleCard key={a.id} a={a} />)}
       </div>
     </div>
   );

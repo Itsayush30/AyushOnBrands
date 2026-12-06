@@ -58,7 +58,7 @@ export default function Admin() {
 
   const load = useCallback(async () => {
     try {
-      const fn = { articles: api.admin.articles, comments: api.admin.comments, messages: api.admin.messages }[tab];
+      const fn = { articles: api.admin.articles, comments: api.admin.comments, messages: api.admin.messages, feedback: api.admin.feedback }[tab];
       setRows(await fn());
     } catch { setAuthed(false); }
   }, [tab]);
@@ -73,7 +73,7 @@ export default function Admin() {
       <div className="sec">
         <h1 className="sh">Admin</h1>
         <div>
-          {['articles', 'comments', 'messages'].map((t) => <button key={t} className={'chip' + (t === tab ? ' on' : '')} onClick={() => setTab(t)}>{t}</button>)}
+          {['articles', 'comments', 'messages', 'feedback'].map((t) => <button key={t} className={'chip' + (t === tab ? ' on' : '')} onClick={() => setTab(t)}>{t}</button>)}
           <button className="chip" onClick={() => { auth.clear(); setAuthed(false); }}>Log out</button>
         </div>
       </div>
@@ -84,12 +84,17 @@ export default function Admin() {
             <td><button className="chip" onClick={() => setEditing(r.id)}>Edit</button> <button className="chip" onClick={act(() => confirm('Delete?') && api.admin.remove(r.id))}>Delete</button></td></tr>)}
         </tbody></>}
         {tab === 'comments' && <><thead><tr><th>Article</th><th>Name</th><th>Comment</th><th>Status</th><th></th></tr></thead><tbody>
-          {rows.map((r) => <tr key={r.id}><td>{r.article}</td><td>{r.name}</td><td>{r.text}</td><td>{r.approved ? 'Approved' : 'Pending'}</td>
-            <td><button className="chip" onClick={act(() => api.admin.approve(r.id, !r.approved))}>{r.approved ? 'Hide' : 'Approve'}</button> <button className="chip" onClick={act(() => api.admin.delComment(r.id))}>Delete</button></td></tr>)}
+          {rows.map((r) => <tr key={r.id}><td>{r.article}</td><td>{r.name}</td><td>{r.text}</td><td>{r.approved ? 'Visible' : 'Hidden'}</td>
+            <td><button className="chip" onClick={act(() => api.admin.approve(r.id, !r.approved))}>{r.approved ? 'Hide' : 'Show'}</button> <button className="chip" onClick={act(() => api.admin.delComment(r.id))}>Delete</button></td></tr>)}
         </tbody></>}
         {tab === 'messages' && <><thead><tr><th>Date</th><th>From</th><th>Message</th><th></th></tr></thead><tbody>
           {rows.map((r) => <tr key={r.id}><td>{fmtDate(r.created_at)}</td><td>{r.name}<br /><a href={`mailto:${r.email}`}>{r.email}</a></td><td>{r.message}</td>
             <td><button className="chip" onClick={act(() => api.admin.delMessage(r.id))}>Delete</button></td></tr>)}
+        </tbody></>}
+        {tab === 'feedback' && <><thead><tr><th>Date</th><th>From</th><th>Rating</th><th>Type</th><th>Feedback</th><th></th></tr></thead><tbody>
+          {rows.map((r) => <tr key={r.id}><td>{fmtDate(r.created_at)}</td><td>{r.name}<br /><a href={`mailto:${r.email}`}>{r.email}</a></td>
+            <td title={`${r.rating}/5`} style={{ whiteSpace: 'nowrap' }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</td><td>{r.category}</td><td>{r.message}</td>
+            <td><button className="chip" onClick={act(() => api.admin.delFeedback(r.id))}>Delete</button></td></tr>)}
         </tbody></>}
       </table></div>
     </div>

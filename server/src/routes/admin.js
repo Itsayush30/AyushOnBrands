@@ -61,4 +61,7 @@ r.delete('/comments/:id', h(async (req, res) => { await run('DELETE FROM comment
 r.get('/messages', h(async (_req, res) => res.json(await query('SELECT * FROM messages ORDER BY created_at DESC'))));
 r.delete('/messages/:id', h(async (req, res) => { await run('DELETE FROM messages WHERE id=?', [req.params.id]); res.json({ ok: true }); }));
 
+r.get('/feedback', h(async (_req, res) => res.json(await query('SELECT * FROM feedback ORDER BY created_at DESC'))));
+r.delete('/feedback/:id', h(async (req, res) => { await run('DELETE FROM feedback WHERE id=?', [req.params.id]); res.json({ ok: true }); }));
+
 export default r;

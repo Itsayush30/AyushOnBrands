@@ -38,3 +38,5 @@ export const SITE = {
 
 export const CATS = ['Business & Strategy', 'Finance & Economics', 'Management & Leadership', 'Marketing & Brands',
   'Technology & Business', 'Startups & Innovation', 'Industry & Corporate World', 'MBA & Learning'];
+
+export const FEEDBACK_CATS = ['Content', 'Design & usability', 'Suggestion', 'Bug or issue', 'Other'];

@@ -4,6 +4,7 @@ import { SITE, CATS } from '../config.js';
 import { api } from '../api.js';
 import { useFetch } from '../useFetch.js';
 import ArticleCard from '../components/ArticleCard.jsx';
+import { CardSkeletons } from '../components/Skeleton.jsx';
 
 export default function Insights() {
   const [params, setParams] = useSearchParams();
@@ -24,7 +25,7 @@ export default function Insights() {
         ))}
       </div>
       <div className="grid">
-        {loading ? <p>Loading…</p> : data.length ? data.map((a) => <ArticleCard key={a.id} a={a} />)
+        {loading ? <CardSkeletons n={6} /> : (data || []).length ? data.map((a) => <ArticleCard key={a.id} a={a} />)
           : <p>No articles found. New insights are on the way.</p>}
       </div>
     </div>
