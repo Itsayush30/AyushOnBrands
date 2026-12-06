@@ -48,12 +48,13 @@ if (fs.existsSync(dist)) {
 
 app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: 'Server error' }); });
 
-try {
-  await initDb(); // creates any missing tables
-  console.log('MySQL connected, tables ready');
-} catch (e) {
-  console.error('\n❌ Could not connect to MySQL:', e.code || e.message);
-  console.error('   Check the DB_* values in server/.env (and Remote MySQL / IP whitelist if not on Hostinger).\n');
-  process.exit(1);
-}
+// No top-level await: Hostinger's lsnode.js loads this file with require(),
+// which fails on ES modules that use top-level await.
 app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));
+
+initDb()
+  .then(() => console.log('MySQL connected, tables ready'))
+  .catch((e) => {
+    console.error('\n❌ Could not connect to MySQL:', e.code || e.message);
+    console.error('   Check the DB_* values in the hosting environment variables.\n');
+  });
