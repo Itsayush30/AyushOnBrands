@@ -1,0 +1,59 @@
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import compression from 'compression';
+import rateLimit from 'express-rate-limit';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+import { initDb, one } from './db.js';
+import publicRoutes from './routes/public.js';
+import adminRoutes from './routes/admin.js';
+
+const app = express();
+const PORT = process.env.PORT || 4000;
+const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
+
+app.set('trust proxy', 1);
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      imgSrc: ["'self'", 'data:', 'https:'],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdn.jsdelivr.net', 'https://cdnjs.cloudflare.com', 'https://unpkg.com'],
+      fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com', 'https://cdn.jsdelivr.net', 'https://cdnjs.cloudflare.com', 'https://unpkg.com'],
+      scriptSrc: ["'self'"]
+    }
+  },
+  crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
+app.use(compression());
+app.use(cors({ origin: process.env.CLIENT_ORIGIN || true }));
+app.use(express.json({ limit: '10mb' }));
+app.use('/api', rateLimit({ windowMs: 60 * 1000, limit: 200 }));
+
+app.get('/api/health', async (_req, res) => {
+  try { await one('SELECT 1 AS ok'); res.json({ ok: true, db: 'connected' }); }
+  catch (e) { res.status(500).json({ ok: false, db: 'error', message: e.code || e.message }); }
+});
+app.use('/api/admin', adminRoutes);
+app.use('/api', publicRoutes);
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+
+if (fs.existsSync(dist)) {
+  app.use(express.static(dist));
+  app.get('*', (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+}
+
+app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: 'Server error' }); });
+
+try {
+  await initDb(); // creates any missing tables
+  console.log('MySQL connected, tables ready');
+} catch (e) {
+  console.error('\n❌ Could not connect to MySQL:', e.code || e.message);
+  console.error('   Check the DB_* values in server/.env (and Remote MySQL / IP whitelist if not on Hostinger).\n');
+  process.exit(1);
+}
+app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));

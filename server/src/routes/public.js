@@ -1,0 +1,122 @@
+import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
+import { query, one, run, CATEGORIES, FEEDBACK_CATS } from '../db.js';
+import { login } from '../auth.js';
+import { requireUser, signUserToken, hashPassword, checkPassword, publicUser } from '../userAuth.js';
+import { text } from '../sanitize.js';
+
+const r = Router();
+const strict = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
+const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
+const feedbackLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
+const EMAIL = /^\S+@\S+\.\S+$/;
+// Express 4 does not catch async errors by itself, so wrap handlers.
+const h = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+// Serves uploaded cover images straight from the database.
+r.get('/images/:id', h(async (req, res) => {
+  const img = await one('SELECT mime,data FROM images WHERE id=?', [Number(req.params.id) || 0]);
+  if (!img) return res.status(404).json({ error: 'Not found' });
+  res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  res.type(img.mime).send(img.data);
+}));
+
+r.get('/categories', h(async (_req, res) => {
+  const rows = await query('SELECT category, COUNT(*) AS n FROM articles WHERE published=1 GROUP BY category');
+  const map = Object.fromEntries(rows.map((x) => [x.category, x.n]));
+  res.json(CATEGORIES.map((name) => ({ name, count: map[name] || 0 })));
+}));
+
+r.get('/articles', h(async (req, res) => {
+  const { category, q } = req.query;
+  let sql = 'SELECT id,slug,title,category,excerpt,image,read_time,views,created_at FROM articles WHERE published=1';
+  const args = [];
+  if (category && category !== 'All') { sql += ' AND category=?'; args.push(String(category)); }
+  if (q) { sql += ' AND (title LIKE ? OR excerpt LIKE ? OR category LIKE ?)'; const l = `%${q}%`; args.push(l, l, l); }
+  sql += ' ORDER BY created_at DESC, id DESC';
+  res.json(await query(sql, args));
+}));
+
+r.get('/articles/:slug', h(async (req, res) => {
+  const a = await one('SELECT * FROM articles WHERE slug=? AND published=1', [req.params.slug]);
+  if (!a) return res.status(404).json({ error: 'Not found' });
+  await run('UPDATE articles SET views=views+1 WHERE id=?', [a.id]);
+  if (a.custom_html) {
+    const st = await one("SELECT v FROM settings WHERE k='article_style'");
+    a.global_style = st ? st.v : '';
+  }
+  res.json(a);
+}));
+
+r.get('/articles/:slug/comments', h(async (req, res) => {
+  res.json(await query(`SELECT c.id,c.name,c.\`text\`,c.created_at FROM comments c JOIN articles a ON a.id=c.article_id
+    WHERE a.slug=? AND c.approved=1 ORDER BY c.created_at DESC`, [req.params.slug]));
+}));
+
+// Only logged-in readers can comment; the commenter name comes from their account.
+r.post('/articles/:slug/comments', requireUser, strict, h(async (req, res) => {
+  const a = await one('SELECT id FROM articles WHERE slug=?', [req.params.slug]);
+  if (!a) return res.status(404).json({ error: 'Not found' });
+  const body = text(req.body.text, 1000);
+  if (!body) return res.status(400).json({ error: 'Please write a comment first' });
+  // Logged-in readers' comments go live immediately (you can still hide or delete them in /admin).
+  await run('INSERT INTO comments(article_id,user_id,name,`text`,approved) VALUES(?,?,?,?,1)',
+    [a.id, req.user.id, req.user.name, body]);
+  res.status(201).json({ ok: true, message: 'Thanks! Your comment is live.' });
+}));
+
+// Feedback about the site: logged-in readers only.
+r.post('/feedback', requireUser, feedbackLimit, h(async (req, res) => {
+  const rating = Number(req.body.rating);
+  const category = FEEDBACK_CATS.includes(req.body.category) ? req.body.category : null;
+  const message = text(req.body.message, 2000);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ error: 'Please choose a star rating' });
+  if (!category) return res.status(400).json({ error: 'Please choose a feedback type' });
+  if (message.length < 3) return res.status(400).json({ error: 'Please write a few words of feedback' });
+  await run('INSERT INTO feedback(user_id,name,email,rating,category,message) VALUES(?,?,?,?,?,?)',
+    [req.user.id, req.user.name, req.user.email, rating, category, message]);
+  res.status(201).json({ ok: true });
+}));
+
+r.post('/contact', strict, h(async (req, res) => {
+  const name = text(req.body.name, 80), email = text(req.body.email, 120), message = text(req.body.message, 3000);
+  if (!name || !/^\S+@\S+\.\S+$/.test(email) || !message) return res.status(400).json({ error: 'Please fill all fields correctly' });
+  await run('INSERT INTO messages(name,email,message) VALUES(?,?,?)', [name, email, message]);
+  res.status(201).json({ ok: true });
+}));
+
+// ---- reader accounts ----
+r.post('/users/signup', authLimit, h(async (req, res) => {
+  const name = text(req.body.name, 60);
+  const email = text(req.body.email, 120).toLowerCase();
+  const password = String(req.body.password ?? '');
+  if (!name) return res.status(400).json({ error: 'Please enter your name' });
+  if (!EMAIL.test(email)) return res.status(400).json({ error: 'Please enter a valid email address' });
+  if (password.length < 8 || password.length > 72) return res.status(400).json({ error: 'Password must be 8 to 72 characters' });
+  let info;
+  try {
+    info = await run('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)', [name, email, await hashPassword(password)]);
+  } catch (e) {
+    if (e && e.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'An account with this email already exists. Try logging in.' });
+    throw e;
+  }
+  const user = { id: info.insertId, name, email };
+  res.status(201).json({ token: signUserToken(user), user: publicUser(user) });
+}));
+
+r.post('/users/login', authLimit, h(async (req, res) => {
+  const email = text(req.body.email, 120).toLowerCase();
+  const u = await one('SELECT id,name,email,password_hash FROM users WHERE email=?', [email]);
+  if (!u || !(await checkPassword(req.body.password, u.password_hash))) return res.status(401).json({ error: 'Incorrect email or password' });
+  res.json({ token: signUserToken(u), user: publicUser(u) });
+}));
+
+r.get('/users/me', requireUser, (req, res) => res.json({ user: publicUser(req.user) }));
+
+r.post('/auth/login', strict, (req, res) => {
+  const token = login(req.body.email, req.body.password);
+  if (!token) return res.status(401).json({ error: 'Invalid credentials' });
+  res.json({ token });
+});
+
+export default r;
