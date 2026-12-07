@@ -218,6 +218,7 @@ input:not([type=checkbox]),textarea,select{width:100%;padding:12px 14px;border:1
 
 /* custom-HTML article body (sandboxed frame) */
 .af{display:block;width:100%;border:0;background:transparent;margin:8px 0}
+
 /* About page spacing: gap under the name heading, and under the social icons */
 .about h1{margin:0 0 14px}
 .about .sl{margin:0 0 26px}
@@ -227,6 +228,48 @@ input:not([type=checkbox]),textarea,select{width:100%;padding:12px 14px;border:1
 .pc>span.in{white-space:nowrap}     /* never wrap onto two lines */
 @media(max-width:700px){.pc{flex:0 0 auto}}                                   /* keep the phone layout as before */
 @media(max-width:400px){.pc>span.in{font-size:12.5px;padding:2px 10px}}       /* very small phones: slightly smaller so it still fits */
+
 /* ---- Social icon buttons (LinkedIn / Instagram / Email) ---- */
 .sl a svg{width:20px;height:20px}
 .sl a:hover{background:var(--navy);color:#fff;border-color:var(--navy);transform:translateY(-2px)}
+
+/* ---- Header alignment (keep this block LAST): links, theme icon and login buttons share one centre line and one height ---- */
+.hd nav{display:flex;align-items:center}
+
+/* nav links: fixed height, underline space always reserved (no jumping on hover) */
+.hd nav a{display:inline-flex;align-items:center;height:32px;margin:0;padding:2px 0 0;line-height:1;border-bottom:2px solid transparent}
+.hd nav a:hover,.hd nav a.on{border-bottom-color:var(--butter)}
+
+/* dark / light switch icon: round 32px button, same height as the links and login buttons */
+.hd nav button{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin:0;padding:0;border-radius:50%;color:#c9d8e8;transition:color .2s,background .2s}
+.hd nav button:hover{color:#fff;background:rgba(255,255,255,.12)}
+.hd nav button svg{width:20px;height:20px}
+
+/* login / sign up buttons and the logged-in chip: same 32px height */
+.hb{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 16px;line-height:1}
+.hu{height:32px}
+
+/* desktop spacing: even gaps, plus a thin divider before the login area */
+@media(min-width:701px){
+  .hd nav{gap:24px}
+  .hd nav button{margin-left:-6px}   /* pulls the icon a little closer to "Contact" so the gap looks even */
+  .hau{margin-left:24px;padding-left:24px;border-left:1px solid rgba(255,255,255,.2)}
+}
+
+/* phones: keep it compact */
+@media(max-width:700px){
+  .hd nav a{height:30px}
+  .hd nav button{width:30px;height:30px}
+  .hb{height:28px;padding:0 11px}
+  .hu{height:28px}
+}
+
+/* ---- Footer links: never split a link across lines, and keep the groups tidy ---- */
+.fl{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 32px;margin:12px 0 10px}
+.fls{display:flex;justify-content:center;gap:22px}
+.fl a{margin:0;white-space:nowrap;padding-bottom:1px}
+
+/* phones: row 1 = LinkedIn / Instagram / Email, row 2 = Feedback / Buy me a coffee */
+@media(max-width:700px){
+  .fl{flex-direction:column;align-items:center;gap:12px}
+}
