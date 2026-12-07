@@ -48,7 +48,7 @@ export default function AuthModal({ initialMode, reason, onLogin, onSignup, onSu
         <form onSubmit={submit}>
           {signup && (
             <label>Name
-              <input value={f.name} onChange={set('name')} maxLength={60} required autoComplete="name" autoFocus placeholder="Your name (shown on comments)" />
+              <input value={f.name} onChange={set('name')} maxLength={60} required autoComplete="name" autoFocus placeholder="Your name" />
             </label>
           )}
           <label>Email
