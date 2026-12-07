@@ -18,13 +18,13 @@ export default function Header({ dark, toggle }) {
   return (
     <header className="hd">
       <div className="w">
-        <Link className="logo" to="/">ayushonbrands<span>.com</span></Link>
+        <Link className="logo" to="/" reloadDocument>ayushonbrands<span>.com</span></Link>
         <nav>
-          <NavLink to="/" end className={cls}>Home</NavLink>
-          <NavLink to="/insights" className={cls}>Insights</NavLink>
-          <NavLink to="/categories" className={cls}>Categories</NavLink>
-          <NavLink to="/about" className={cls}>About</NavLink>
-          <NavLink to="/contact" className={cls}>Contact</NavLink>
+          <NavLink to="/" end className={cls} reloadDocument>Home</NavLink>
+          <NavLink to="/insights" className={cls} reloadDocument>Insights</NavLink>
+          <NavLink to="/categories" className={cls} reloadDocument>Categories</NavLink>
+          <NavLink to="/about" className={cls} reloadDocument>About</NavLink>
+          <NavLink to="/contact" className={cls} reloadDocument>Contact</NavLink>
           <button type="button" onClick={toggle} aria-label="Toggle dark mode">{dark ? '☀️' : '🌙'}</button>
         </nav>
         <div className="hau">

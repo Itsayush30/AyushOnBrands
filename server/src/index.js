@@ -50,7 +50,7 @@ app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ 
 
 // No top-level await: Hostinger's lsnode.js loads this file with require(),
 // which fails on ES modules that use top-level await.
-app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));
+app.listen(PORT, () => console.log(`API is Live!!`));
 
 initDb()
   .then(() => console.log('MySQL connected, tables ready'))

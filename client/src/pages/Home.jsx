@@ -24,7 +24,7 @@ export default function Home() {
           <Social />
         </div>
       </section>
-      <div className="sec"><h2 className="sh">Latest insights</h2><Link className="back" to="/insights">View all →</Link></div>
+      <div className="sec"><h2 className="sh">Latest insights</h2><Link className="back" to="/insights" reloadDocument>View all →</Link></div>
       <div className="grid">
         {loading ? <CardSkeletons n={6} /> : (data || []).slice(0, 6).map((a) => <ArticleCard key={a.id} a={a} />)}
       </div>

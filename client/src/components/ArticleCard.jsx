@@ -5,7 +5,7 @@ import { fmtDate, imgSrc } from '../api.js';
 export default function ArticleCard({ a }) {
   const [ready, setReady] = useState(false); // shimmer until the cover image has loaded
   return (
-    <Link className="card" to={`/post/${a.slug}`}>
+    <Link className="card" to={`/post/${a.slug}`} reloadDocument>
       <img className={ready ? '' : 'sk'} src={imgSrc(a.image)} alt="" loading="lazy" onLoad={() => setReady(true)} onError={() => setReady(true)} />
       <div className="cb">
         <span className="tag">{a.category}</span>
