@@ -29,7 +29,7 @@ export const SITE = {
     { t: 'ICICI Bank', s: 'Incoming Summer Intern' },
     { t: 'Software Engineer', s: 'Former role' },
     { t: 'Arista Networks', s: 'Intern' },
-    { t: 'PlayPlicker', s: 'Intern' }
+    { t: 'PlyPicker', s: 'Intern' }
   ],
   upi: '6376464979@ptaxis',
   qr: 'https://ayushonbrands.com/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-30-at-02.16.13.jpeg',

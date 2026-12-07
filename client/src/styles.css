@@ -218,3 +218,15 @@ input:not([type=checkbox]),textarea,select{width:100%;padding:12px 14px;border:1
 
 /* custom-HTML article body (sandboxed frame) */
 .af{display:block;width:100%;border:0;background:transparent;margin:8px 0}
+/* About page spacing: gap under the name heading, and under the social icons */
+.about h1{margin:0 0 14px}
+.about .sl{margin:0 0 26px}
+
+/* ---- Home: keep "Incoming Summer Intern @ ICICI Bank" on one line ---- */
+.pc{flex:0 0 310px}                 /* wider profile column so the pill fits */
+.pc>span.in{white-space:nowrap}     /* never wrap onto two lines */
+@media(max-width:700px){.pc{flex:0 0 auto}}                                   /* keep the phone layout as before */
+@media(max-width:400px){.pc>span.in{font-size:12.5px;padding:2px 10px}}       /* very small phones: slightly smaller so it still fits */
+/* ---- Social icon buttons (LinkedIn / Instagram / Email) ---- */
+.sl a svg{width:20px;height:20px}
+.sl a:hover{background:var(--navy);color:#fff;border-color:var(--navy);transform:translateY(-2px)}

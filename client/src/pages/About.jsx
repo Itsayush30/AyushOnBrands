@@ -20,7 +20,12 @@ export default function About({ openCoffee }) {
         <h3>Sharing the stage with Dr. Upinder Dhar</h3>
         <p>Case Method session at SIBM Nagpur with Dr. Upinder Dhar, Chairman &amp; Distinguished Professor, People Development Foundation India, Indore</p>
       </figure>
-      <div className="sup"><button className="bmc" onClick={openCoffee}>☕ Buy me a coffee</button></div>
+      {/* CHANGED: the coffee box now has a heading and a short message (same style as the article pages), not just a button */}
+      <div className="sup">
+        <h3>Like what you read here?</h3>
+        <p>I write these insights alongside my MBA. If they’ve helped you learn something new, a coffee helps me keep the ideas coming.</p>
+        <button className="bmc" onClick={openCoffee}>☕ Buy me a coffee</button>
+      </div>
       <p style={{ marginTop: 28 }}><Link className="back" to="/insights">Read my insights →</Link></p>
     </section>
   );
