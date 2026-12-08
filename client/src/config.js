@@ -16,7 +16,7 @@ export const SITE = {
     'Through this platform, I aim to simplify business concepts, explore interesting developments and share perspectives that make business knowledge accessible and engaging.',
     'Curiosity drives the learning. Business connects the dots.'
   ],
-  stage: 'https://ayushonbrands.com/wp-content/uploads/2026/11/Screenshot-2026-11-30-at-1.50.14-AM.png',
+  stage: '/images/stage.jpeg',
   li: 'https://www.linkedin.com/in/ayushg30/',
   ig: 'https://www.instagram.com/butwhygupta/',
   mail: 'realayush30@gmail.com',
@@ -32,8 +32,8 @@ export const SITE = {
     { t: 'PlyPicker', s: 'Intern' }
   ],
   upi: '6376464979@ptaxis',
-  qr: 'https://ayushonbrands.com/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-30-at-02.16.13.jpeg',
-  photo: 'https://ayushonbrands.com/wp-content/uploads/2026/11/BBBA8B11-9EF5-4C5B-A952-E86CBE183999.png'
+  qr: '/images/upi-qr.jpeg',
+  photo: '/images/ayush.PNG'
 };
 
 export const CATS = ['Business & Strategy', 'Finance & Economics', 'Management & Leadership', 'Marketing & Brands',
