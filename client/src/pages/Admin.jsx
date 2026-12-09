@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { api, auth, fmtDate, imgSrc } from '../api.js';
 import { CATS } from '../config.js';
 
-const empty = { title: '', slug: '', category: CATS[0], excerpt: '', image: '', read_time: '5 min read', body: '', published: 1, custom_html: 1 };
+const empty = { title: '', slug: '', category: CATS[0], excerpt: '', image: '', read_time: '5 min read', body: '', published: 1, custom_html: 1, email_notify: 0 };
 
 function Login({ done }) {
   const [f, setF] = useState({ email: '', password: '' });
@@ -71,6 +71,7 @@ function Editor({ id, back }) {
       <textarea rows={3} placeholder="Excerpt" value={a.excerpt} onChange={set('excerpt')} />
       <label><input type="checkbox" checked={!!a.custom_html} onChange={(e) => setA({ ...a, custom_html: e.target.checked ? 1 : 0 })} /> Use my own HTML design (paste a full page or just the markup; shown exactly as written)</label>
       <textarea rows={22} spellCheck={false} style={{ fontFamily: 'monospace', fontSize: 13 }} placeholder={a.custom_html ? 'Paste your full article HTML + CSS here' : 'Body (simple HTML: h2, h3, p, ul, table, .def, .two > .box …)'} value={a.body} onChange={set('body')} />
+      <label className="notify-option"><input type="checkbox" checked={!!a.email_notify} onChange={(e) => setA({ ...a, email_notify: e.target.checked ? 1 : 0 })} /> <span><strong>Send email notification to subscribers</strong><small>When this article is published, queue an announcement for opted-in subscribers. Drafts will not send emails.</small></span></label>
       <label><input type="checkbox" checked={!!a.published} onChange={(e) => setA({ ...a, published: e.target.checked ? 1 : 0 })} /> Published</label>
       <div><button className="btn">Save</button> <button type="button" className="chip" onClick={back}>Cancel</button></div>
       {err && <small>{err}</small>}
@@ -82,12 +83,13 @@ export default function Admin() {
   const [authed, setAuthed] = useState(!!auth.get());
   const [tab, setTab] = useState('articles');
   const [rows, setRows] = useState([]);
+  const [userSearch, setUserSearch] = useState('');
   const [editing, setEditing] = useState(null); // null | 'new' | id
 
   const load = useCallback(async () => {
     if (tab === 'style') return;
     try {
-      const fn = { articles: api.admin.articles, comments: api.admin.comments, messages: api.admin.messages, feedback: api.admin.feedback }[tab];
+      const fn = { articles: api.admin.articles, users: api.admin.users, comments: api.admin.comments, messages: api.admin.messages, feedback: api.admin.feedback, subscribers: api.admin.subscribers, campaigns: api.admin.campaigns }[tab];
       setRows(await fn());
     } catch { setAuthed(false); }
   }, [tab]);
@@ -102,16 +104,32 @@ export default function Admin() {
       <div className="sec">
         <h1 className="sh">Admin</h1>
         <div>
-          {['articles', 'comments', 'messages', 'feedback', 'style'].map((t) => <button key={t} className={'chip' + (t === tab ? ' on' : '')} onClick={() => setTab(t)}>{t === 'style' ? 'article style' : t}</button>)}
+          {['articles', 'users', 'comments', 'messages', 'feedback', 'subscribers', 'campaigns', 'style'].map((t) => <button key={t} className={'chip' + (t === tab ? ' on' : '')} onClick={() => setTab(t)}>{t === 'style' ? 'article style' : t}</button>)}
           <button className="chip" onClick={() => { auth.clear(); setAuthed(false); }}>Log out</button>
         </div>
       </div>
       {tab === 'articles' && <p><button className="btn" onClick={() => setEditing('new')}>+ New article</button></p>}
       {tab === 'style' && <StyleEditor />}
+      {tab === 'users' && <div className="cf" style={{ marginBottom: 14, maxWidth: 460 }}>
+        <input type="search" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Search users by name or email" aria-label="Search users by name or email" />
+        <small>{rows.length} registered {rows.length === 1 ? 'user' : 'users'}</small>
+      </div>}
       {tab !== 'style' && <div className="tw"><table>
         {tab === 'articles' && <><thead><tr><th>Title</th><th>Category</th><th>Views</th><th>Status</th><th></th></tr></thead><tbody>
           {rows.map((r) => <tr key={r.id}><td>{r.title}</td><td>{r.category}</td><td>{r.views}</td><td>{r.published ? 'Live' : 'Draft'}</td>
             <td><button className="chip" onClick={() => setEditing(r.id)}>Edit</button> <button className="chip" onClick={act(() => confirm('Delete?') && api.admin.remove(r.id))}>Delete</button></td></tr>)}
+        </tbody></>}
+        {tab === 'users' && <><thead><tr>
+          <th>User ID</th><th>Name</th><th>Email</th><th>Registered</th><th>Newsletter</th><th>Consent date</th><th>Unsubscribed</th><th>Source</th><th>Comments</th><th>Feedback</th>
+        </tr></thead><tbody>
+          {rows.filter((r) => `${r.name || ''} ${r.email || ''}`.toLowerCase().includes(userSearch.trim().toLowerCase())).map((r) => <tr key={r.id}>
+            <td>{r.id}</td><td>{r.name}</td><td><a href={`mailto:${r.email}`}>{r.email}</a></td><td>{fmtDate(r.created_at)}</td>
+            <td>{r.subscription_status === 'subscribed' ? 'Subscribed' : r.subscription_status === 'unsubscribed' ? 'Unsubscribed' : 'Not subscribed'}</td>
+            <td>{r.consent_at ? fmtDate(r.consent_at) : '—'}</td><td>{r.unsubscribed_at ? fmtDate(r.unsubscribed_at) : '—'}</td>
+            <td>{r.subscription_source || '—'}</td><td>{r.comments_count}</td><td>{r.feedback_count}</td>
+          </tr>)}
+          {rows.length === 0 && <tr><td colSpan="10">No registered users yet.</td></tr>}
+          {rows.length > 0 && rows.filter((r) => `${r.name || ''} ${r.email || ''}`.toLowerCase().includes(userSearch.trim().toLowerCase())).length === 0 && <tr><td colSpan="10">No users match your search.</td></tr>}
         </tbody></>}
         {tab === 'comments' && <><thead><tr><th>Article</th><th>Name</th><th>Comment</th><th>Status</th><th></th></tr></thead><tbody>
           {rows.map((r) => <tr key={r.id}><td>{r.article}</td><td>{r.name}</td><td>{r.text}</td><td>{r.approved ? 'Visible' : 'Hidden'}</td>
@@ -121,6 +139,8 @@ export default function Admin() {
           {rows.map((r) => <tr key={r.id}><td>{fmtDate(r.created_at)}</td><td>{r.name}<br /><a href={`mailto:${r.email}`}>{r.email}</a></td><td>{r.message}</td>
             <td><button className="chip" onClick={act(() => api.admin.delMessage(r.id))}>Delete</button></td></tr>)}
         </tbody></>}
+        {tab === 'subscribers' && <><thead><tr><th>Email</th><th>Status</th><th>Consent date</th><th>Source</th></tr></thead><tbody>{rows.map(r => <tr key={r.id}><td>{r.email}</td><td>{r.status}</td><td>{r.consent_at ? fmtDate(r.consent_at) : '—'}</td><td>{r.source}</td></tr>)}</tbody></>}
+        {tab === 'campaigns' && <><thead><tr><th>Article</th><th>Status</th><th>Sent</th><th>Created</th><th>Error</th></tr></thead><tbody>{rows.map(r => <tr key={r.id}><td>{r.title}</td><td>{r.status}</td><td>{r.sent_count}</td><td>{fmtDate(r.created_at)}</td><td>{r.last_error || '—'} {r.status === 'failed' && <button className="chip" onClick={act(() => api.admin.retryCampaign(r.article_id))}>Retry</button>}</td></tr>)}</tbody></>}
         {tab === 'feedback' && <><thead><tr><th>Date</th><th>From</th><th>Rating</th><th>Type</th><th>Feedback</th><th></th></tr></thead><tbody>
           {rows.map((r) => <tr key={r.id}><td>{fmtDate(r.created_at)}</td><td>{r.name}<br /><a href={`mailto:${r.email}`}>{r.email}</a></td>
             <td title={`${r.rating}/5`} style={{ whiteSpace: 'nowrap' }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</td><td>{r.category}</td><td>{r.message}</td>
