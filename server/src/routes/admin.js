@@ -94,6 +94,21 @@ r.put('/settings/article-style', h(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// Registered reader accounts with their newsletter preference and on-site activity counts.
+// Never return password hashes, reset tokens, or authentication secrets to the admin UI.
+r.get('/users', h(async (_req, res) => res.json(await query(`
+  SELECT u.id, u.name, u.email, u.created_at,
+    CASE WHEN s.status = 'subscribed' THEN 'subscribed'
+         WHEN s.status = 'unsubscribed' THEN 'unsubscribed'
+         ELSE 'not_subscribed' END AS subscription_status,
+    s.consent_at, s.unsubscribed_at, s.source AS subscription_source,
+    (SELECT COUNT(*) FROM comments c WHERE c.user_id = u.id) AS comments_count,
+    (SELECT COUNT(*) FROM feedback f WHERE f.user_id = u.id) AS feedback_count
+  FROM users u
+  LEFT JOIN subscribers s ON s.email = u.email
+  ORDER BY u.created_at DESC, u.id DESC
+`))));
+
 r.get('/subscribers', h(async (_req, res) => res.json(await query('SELECT id,email,status,consent_at,unsubscribed_at,source,created_at FROM subscribers ORDER BY created_at DESC'))));
 r.get('/campaigns', h(async (_req, res) => res.json(await query(`SELECT c.*,a.title FROM email_campaigns c JOIN articles a ON a.id=c.article_id ORDER BY c.created_at DESC`))));
 r.post('/campaigns/:articleId/retry', h(async (req, res) => {

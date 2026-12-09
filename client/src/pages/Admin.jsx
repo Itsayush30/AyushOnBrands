@@ -83,12 +83,13 @@ export default function Admin() {
   const [authed, setAuthed] = useState(!!auth.get());
   const [tab, setTab] = useState('articles');
   const [rows, setRows] = useState([]);
+  const [userSearch, setUserSearch] = useState('');
   const [editing, setEditing] = useState(null); // null | 'new' | id
 
   const load = useCallback(async () => {
     if (tab === 'style') return;
     try {
-      const fn = { articles: api.admin.articles, comments: api.admin.comments, messages: api.admin.messages, feedback: api.admin.feedback, subscribers: api.admin.subscribers, campaigns: api.admin.campaigns }[tab];
+      const fn = { articles: api.admin.articles, users: api.admin.users, comments: api.admin.comments, messages: api.admin.messages, feedback: api.admin.feedback, subscribers: api.admin.subscribers, campaigns: api.admin.campaigns }[tab];
       setRows(await fn());
     } catch { setAuthed(false); }
   }, [tab]);
@@ -103,16 +104,32 @@ export default function Admin() {
       <div className="sec">
         <h1 className="sh">Admin</h1>
         <div>
-          {['articles', 'comments', 'messages', 'feedback', 'subscribers', 'campaigns', 'style'].map((t) => <button key={t} className={'chip' + (t === tab ? ' on' : '')} onClick={() => setTab(t)}>{t === 'style' ? 'article style' : t}</button>)}
+          {['articles', 'users', 'comments', 'messages', 'feedback', 'subscribers', 'campaigns', 'style'].map((t) => <button key={t} className={'chip' + (t === tab ? ' on' : '')} onClick={() => setTab(t)}>{t === 'style' ? 'article style' : t}</button>)}
           <button className="chip" onClick={() => { auth.clear(); setAuthed(false); }}>Log out</button>
         </div>
       </div>
       {tab === 'articles' && <p><button className="btn" onClick={() => setEditing('new')}>+ New article</button></p>}
       {tab === 'style' && <StyleEditor />}
+      {tab === 'users' && <div className="cf" style={{ marginBottom: 14, maxWidth: 460 }}>
+        <input type="search" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Search users by name or email" aria-label="Search users by name or email" />
+        <small>{rows.length} registered {rows.length === 1 ? 'user' : 'users'}</small>
+      </div>}
       {tab !== 'style' && <div className="tw"><table>
         {tab === 'articles' && <><thead><tr><th>Title</th><th>Category</th><th>Views</th><th>Status</th><th></th></tr></thead><tbody>
           {rows.map((r) => <tr key={r.id}><td>{r.title}</td><td>{r.category}</td><td>{r.views}</td><td>{r.published ? 'Live' : 'Draft'}</td>
             <td><button className="chip" onClick={() => setEditing(r.id)}>Edit</button> <button className="chip" onClick={act(() => confirm('Delete?') && api.admin.remove(r.id))}>Delete</button></td></tr>)}
+        </tbody></>}
+        {tab === 'users' && <><thead><tr>
+          <th>User ID</th><th>Name</th><th>Email</th><th>Registered</th><th>Newsletter</th><th>Consent date</th><th>Unsubscribed</th><th>Source</th><th>Comments</th><th>Feedback</th>
+        </tr></thead><tbody>
+          {rows.filter((r) => `${r.name || ''} ${r.email || ''}`.toLowerCase().includes(userSearch.trim().toLowerCase())).map((r) => <tr key={r.id}>
+            <td>{r.id}</td><td>{r.name}</td><td><a href={`mailto:${r.email}`}>{r.email}</a></td><td>{fmtDate(r.created_at)}</td>
+            <td>{r.subscription_status === 'subscribed' ? 'Subscribed' : r.subscription_status === 'unsubscribed' ? 'Unsubscribed' : 'Not subscribed'}</td>
+            <td>{r.consent_at ? fmtDate(r.consent_at) : '—'}</td><td>{r.unsubscribed_at ? fmtDate(r.unsubscribed_at) : '—'}</td>
+            <td>{r.subscription_source || '—'}</td><td>{r.comments_count}</td><td>{r.feedback_count}</td>
+          </tr>)}
+          {rows.length === 0 && <tr><td colSpan="10">No registered users yet.</td></tr>}
+          {rows.length > 0 && rows.filter((r) => `${r.name || ''} ${r.email || ''}`.toLowerCase().includes(userSearch.trim().toLowerCase())).length === 0 && <tr><td colSpan="10">No users match your search.</td></tr>}
         </tbody></>}
         {tab === 'comments' && <><thead><tr><th>Article</th><th>Name</th><th>Comment</th><th>Status</th><th></th></tr></thead><tbody>
           {rows.map((r) => <tr key={r.id}><td>{r.article}</td><td>{r.name}</td><td>{r.text}</td><td>{r.approved ? 'Visible' : 'Hidden'}</td>

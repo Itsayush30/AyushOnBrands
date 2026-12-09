@@ -78,6 +78,7 @@ export const api = {
     approve: (id, approved) => req(`/admin/comments/${id}`, { method: 'PATCH', body: { approved }, admin: true }),
     delComment: (id) => req(`/admin/comments/${id}`, { method: 'DELETE', admin: true }),
     feedback: () => req('/admin/feedback', { admin: true }),
+    users: () => req('/admin/users', { admin: true }),
     subscribers: () => req('/admin/subscribers', { admin: true }),
     campaigns: () => req('/admin/campaigns', { admin: true }),
     retryCampaign: (id) => req(`/admin/campaigns/${id}/retry`, { method: 'POST', admin: true }),
