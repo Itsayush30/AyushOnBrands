@@ -12,6 +12,7 @@ import Post from './pages/Post.jsx';
 import About from './pages/About.jsx';
 import Contact from './pages/Contact.jsx';
 import Admin from './pages/Admin.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
 
 export default function App() {
   const [coffee, setCoffee] = useState(false);
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="/about" element={<About openCoffee={openCoffee} />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="*" element={<div className="about"><h1>Page not found</h1></div>} />
         </Routes>
       </main>

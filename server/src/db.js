@@ -50,6 +50,18 @@ export async function initDb() {
   // Existing databases: add articles.custom_html (1 = body is your own full HTML, shown exactly as written).
   const ch = await one("SHOW COLUMNS FROM articles LIKE 'custom_html'");
   if (!ch) await pool.query('ALTER TABLE articles ADD COLUMN custom_html TINYINT(1) NOT NULL DEFAULT 0');
+
+  // Password-reset token fields for existing installations.
+  const rt = await one("SHOW COLUMNS FROM users LIKE 'reset_token_hash'");
+  if (!rt) await pool.query('ALTER TABLE users ADD COLUMN reset_token_hash CHAR(64) NULL, ADD COLUMN reset_expires_at DATETIME NULL');
+  const tv = await one("SHOW COLUMNS FROM users LIKE 'token_version'");
+  if (!tv) await pool.query('ALTER TABLE users ADD COLUMN token_version INT NOT NULL DEFAULT 0');
+
+  // Article-level email notification preference (existing installations).
+  const en = await one("SHOW COLUMNS FROM articles LIKE 'email_notify'");
+  if (!en) await pool.query('ALTER TABLE articles ADD COLUMN email_notify TINYINT(1) NOT NULL DEFAULT 0');
+  const campaignTable = await one("SHOW TABLES LIKE 'email_campaigns'");
+  if (campaignTable) await pool.query("ALTER TABLE email_campaigns MODIFY status ENUM('queued','sent','failed','cancelled') NOT NULL DEFAULT 'queued'");
 }
 
 export const CATEGORIES = [

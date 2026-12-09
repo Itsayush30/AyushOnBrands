@@ -1,9 +1,11 @@
 import { Router } from 'express';
+import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 import { query, one, run, CATEGORIES, FEEDBACK_CATS } from '../db.js';
 import { login } from '../auth.js';
 import { requireUser, signUserToken, hashPassword, checkPassword, publicUser } from '../userAuth.js';
 import { text } from '../sanitize.js';
+import { sendPasswordReset, sendUnsubscribeConfirmation } from '../email.js';
 
 const r = Router();
 const strict = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
@@ -101,17 +103,72 @@ r.post('/users/signup', authLimit, h(async (req, res) => {
     throw e;
   }
   const user = { id: info.insertId, name, email };
+  if (req.body.subscribe === true) {
+    const unsubscribeToken = crypto.randomBytes(32).toString('hex');
+    await run(`INSERT INTO subscribers(user_id,email,status,consent_at,unsubscribe_token,source) VALUES(?,?,'subscribed',NOW(),?,'signup')
+      ON DUPLICATE KEY UPDATE user_id=VALUES(user_id),status='subscribed',consent_at=NOW(),unsubscribed_at=NULL,unsubscribe_token=VALUES(unsubscribe_token)`, [user.id,email,unsubscribeToken]);
+  }
   res.status(201).json({ token: signUserToken(user), user: publicUser(user) });
 }));
 
 r.post('/users/login', authLimit, h(async (req, res) => {
   const email = text(req.body.email, 120).toLowerCase();
-  const u = await one('SELECT id,name,email,password_hash FROM users WHERE email=?', [email]);
+  const u = await one('SELECT id,name,email,password_hash,token_version FROM users WHERE email=?', [email]);
   if (!u || !(await checkPassword(req.body.password, u.password_hash))) return res.status(401).json({ error: 'Incorrect email or password' });
   res.json({ token: signUserToken(u), user: publicUser(u) });
 }));
 
 r.get('/users/me', requireUser, (req, res) => res.json({ user: publicUser(req.user) }));
+
+// Password reset: return the same response whether or not the email exists.
+r.post('/users/forgot-password', strict, h(async (req, res) => {
+  const email = text(req.body.email, 120).toLowerCase();
+  if (EMAIL.test(email)) {
+    const user = await one('SELECT id,email FROM users WHERE email=?', [email]);
+    if (user) {
+      const token = crypto.randomBytes(32).toString('hex');
+      const hash = crypto.createHash('sha256').update(token).digest('hex');
+      await run('UPDATE users SET reset_token_hash=?,reset_expires_at=DATE_ADD(NOW(), INTERVAL 15 MINUTE) WHERE id=?', [hash,user.id]);
+      await sendPasswordReset(email, token);
+    }
+  }
+  res.json({ message: 'If an account exists for that email, password-reset instructions have been sent.' });
+}));
+
+r.post('/users/reset-password', strict, h(async (req, res) => {
+  const token = String(req.body.token || '');
+  const password = String(req.body.password || '');
+  if (password.length < 8 || password.length > 72) return res.status(400).json({ error: 'Password must be 8 to 72 characters' });
+  if (!/^[a-f0-9]{64}$/i.test(token)) return res.status(400).json({ error: 'This reset link is invalid or has expired.' });
+  const hash = crypto.createHash('sha256').update(token).digest('hex');
+  const user = await one('SELECT id FROM users WHERE reset_token_hash=? AND reset_expires_at>NOW()', [hash]);
+  if (!user) return res.status(400).json({ error: 'This reset link is invalid or has expired.' });
+  await run('UPDATE users SET password_hash=?,reset_token_hash=NULL,reset_expires_at=NULL,token_version=token_version+1 WHERE id=?', [await hashPassword(password),user.id]);
+  res.json({ message: 'Password updated. You can now log in.' });
+}));
+
+// One-click unsubscribe link included in every article email.
+r.get('/unsubscribe', h(async (req, res) => {
+  const token = String(req.query.token || '');
+  if (!/^[a-f0-9]{64}$/i.test(token)) return res.status(400).send('Invalid unsubscribe link.');
+  const subscriber = await one("SELECT id,email FROM subscribers WHERE unsubscribe_token=? AND status='subscribed'", [token]);
+  if (!subscriber) return res.status(200).send('This email address is already unsubscribed or the link is invalid.');
+  await run("UPDATE subscribers SET status='unsubscribed',unsubscribed_at=NOW() WHERE id=?", [subscriber.id]);
+  await sendUnsubscribeConfirmation(subscriber.email).catch(err => console.error('Unsubscribe confirmation email failed:', err.message));
+  res.send('You have successfully unsubscribed from AyushOnBrands Insights.');
+}));
+
+// RFC 8058 one-click unsubscribe endpoint used by supporting mail clients.
+r.post('/unsubscribe', h(async (req, res) => {
+  const token = String(req.query.token || '');
+  if (!/^[a-f0-9]{64}$/i.test(token)) return res.status(400).json({ error: 'Invalid unsubscribe link.' });
+  const subscriber = await one("SELECT id,email FROM subscribers WHERE unsubscribe_token=? AND status='subscribed'", [token]);
+  if (subscriber) {
+    await run("UPDATE subscribers SET status='unsubscribed',unsubscribed_at=NOW() WHERE id=?", [subscriber.id]);
+    await sendUnsubscribeConfirmation(subscriber.email).catch(err => console.error('Unsubscribe confirmation email failed:', err.message));
+  }
+  res.status(200).send('Unsubscribed');
+}));
 
 r.post('/auth/login', strict, (req, res) => {
   const token = login(req.body.email, req.body.password);

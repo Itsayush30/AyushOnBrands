@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS articles (
   published TINYINT(1) NOT NULL DEFAULT 1,
   views INT NOT NULL DEFAULT 0,
   custom_html TINYINT(1) NOT NULL DEFAULT 0,
+  email_notify TINYINT(1) NOT NULL DEFAULT 0,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_articles_category (category),
@@ -23,6 +24,9 @@ CREATE TABLE IF NOT EXISTS users (
   name VARCHAR(60) NOT NULL,
   email VARCHAR(120) NOT NULL UNIQUE,
   password_hash VARCHAR(100) NOT NULL,
+  reset_token_hash CHAR(64) NULL,
+  reset_expires_at DATETIME NULL,
+  token_version INT NOT NULL DEFAULT 0,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -69,4 +73,43 @@ CREATE TABLE IF NOT EXISTS images (
 CREATE TABLE IF NOT EXISTS settings (
   k VARCHAR(60) NOT NULL PRIMARY KEY,
   v LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS subscribers (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NULL,
+  email VARCHAR(120) NOT NULL UNIQUE,
+  status ENUM('subscribed','unsubscribed') NOT NULL DEFAULT 'subscribed',
+  consent_at DATETIME NULL,
+  unsubscribed_at DATETIME NULL,
+  unsubscribe_token CHAR(64) NOT NULL,
+  source VARCHAR(40) NOT NULL DEFAULT 'signup',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_subscribers_status (status),
+  CONSTRAINT fk_subscribers_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS email_campaigns (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  article_id INT NOT NULL UNIQUE,
+  status ENUM('queued','sent','failed','cancelled') NOT NULL DEFAULT 'queued',
+  sent_count INT NOT NULL DEFAULT 0,
+  last_error VARCHAR(500) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  completed_at DATETIME NULL,
+  CONSTRAINT fk_campaign_article FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS email_deliveries (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  article_id INT NOT NULL,
+  subscriber_id INT NOT NULL,
+  status ENUM('queued','sent','failed') NOT NULL DEFAULT 'queued',
+  sent_at DATETIME NULL,
+  error VARCHAR(500) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_article_subscriber (article_id, subscriber_id),
+  INDEX idx_delivery_status (status),
+  CONSTRAINT fk_delivery_article FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE,
+  CONSTRAINT fk_delivery_subscriber FOREIGN KEY (subscriber_id) REFERENCES subscribers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

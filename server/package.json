@@ -19,6 +19,9 @@
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "mysql2": "^3.11.3",
-    "sanitize-html": "2.13.1"
+    "sanitize-html": "2.13.1",
+    "bullmq": "^5.34.10",
+    "ioredis": "^5.4.2",
+    "nodemailer": "^6.9.16"
   }
 }

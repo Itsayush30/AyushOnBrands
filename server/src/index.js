@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url';
 import { initDb, one } from './db.js';
 import publicRoutes from './routes/public.js';
 import adminRoutes from './routes/admin.js';
+import { startEmailQueue } from './emailQueue.js';
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -53,7 +54,7 @@ app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ 
 app.listen(PORT, () => console.log(`API is Live!!`));
 
 initDb()
-  .then(() => console.log('MySQL connected, tables ready'))
+  .then(async () => { console.log('MySQL connected, tables ready'); await startEmailQueue(); })
   .catch((e) => {
     console.error('\n❌ Could not connect to MySQL:', e.code || e.message);
     console.error('   Check the DB_* values in the hosting environment variables.\n');
