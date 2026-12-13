@@ -55,15 +55,15 @@ export default function AuthModal({ initialMode, reason, onLogin, onSignup, onSu
         <form onSubmit={submit}>
           {signup && (
             <label>Name
-              <input value={f.name} onChange={set('name')} maxLength={60} required autoComplete="name" autoFocus placeholder="Your name" />
+              <input value={f.name} onChange={set('name')} maxLength={60} required autoComplete="name" autoFocus placeholder="Name" />
             </label>
           )}
           <label>Email
-            <input type="email" value={f.email} onChange={set('email')} maxLength={120} required autoComplete="email" autoFocus={!signup} placeholder="you@example.com" />
+            <input type="email" value={f.email} onChange={set('email')} maxLength={120} required autoComplete="email" autoFocus={!signup} placeholder="Email" />
           </label>
           {!forgot && <label>Password
             <input type="password" value={f.password} onChange={set('password')} maxLength={72} required
-              autoComplete={signup ? 'new-password' : 'current-password'} placeholder={signup ? 'At least 8 characters' : 'Your password'} />
+              autoComplete={signup ? 'new-password' : 'current-password'} placeholder={signup ? 'At least 8 characters' : 'Password'} />
           </label>}
           {signup && (
             <label>Confirm password
