@@ -113,3 +113,19 @@ CREATE TABLE IF NOT EXISTS email_deliveries (
   CONSTRAINT fk_delivery_article FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE,
   CONSTRAINT fk_delivery_subscriber FOREIGN KEY (subscriber_id) REFERENCES subscribers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS contributions (
+ id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, title VARCHAR(200) NOT NULL,
+ category VARCHAR(100) NOT NULL, excerpt VARCHAR(400) NOT NULL, body LONGTEXT NOT NULL,
+ cover LONGTEXT NOT NULL, profile_json LONGTEXT NOT NULL,
+ status ENUM('pending','published','rejected') NOT NULL DEFAULT 'pending',
+ feedback TEXT NULL, published_slug VARCHAR(191) NULL,
+ mail_status ENUM('pending','sent','failed') NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS article_authors (
+ article_id INT PRIMARY KEY, name VARCHAR(80) NOT NULL, title VARCHAR(120) NOT NULL,
+ bio VARCHAR(600) NOT NULL, photo VARCHAR(600) NOT NULL, linkedin VARCHAR(300) NOT NULL DEFAULT '',
+ upi VARCHAR(100) NOT NULL DEFAULT '', qr VARCHAR(600) NOT NULL DEFAULT '',
+ FOREIGN KEY(article_id) REFERENCES articles(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

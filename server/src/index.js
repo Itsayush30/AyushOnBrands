@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url';
 import { initDb, one } from './db.js';
 import publicRoutes from './routes/public.js';
 import adminRoutes from './routes/admin.js';
+import contributionRoutes from './routes/contributions.js';
 import { startEmailQueue } from './emailQueue.js';
 
 const app = express();
@@ -38,6 +39,7 @@ app.get('/api/health', async (_req, res) => {
   try { await one('SELECT 1 AS ok'); res.json({ ok: true, db: 'connected' }); }
   catch (e) { res.status(500).json({ ok: false, db: 'error', message: e.code || e.message }); }
 });
+app.use('/api', contributionRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api', publicRoutes);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
@@ -47,7 +49,14 @@ if (fs.existsSync(dist)) {
   app.get('*', (_req, res) => res.sendFile(path.join(dist, 'index.html')));
 }
 
-app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: 'Server error' }); });
+app.use((err, _req, res, _next) => {
+  console.error(err);
+  let message = 'Server error. Please check the Node.js server logs.';
+  if (err.code === 'ER_NO_SUCH_TABLE') message = 'A required database table is missing. Restart the server to run database initialization and ensure the database user has CREATE TABLE privileges.';
+  else if (err.code === 'ER_ACCESS_DENIED_ERROR') message = 'The database rejected the connection or query. Check the MySQL user permissions and credentials.';
+  else if (err.type === 'entity.too.large') message = 'The submission is too large. Please use smaller images and try again.';
+  res.status(500).json({ error: message, code: err.code || err.type || undefined });
+});
 
 // No top-level await: Hostinger's lsnode.js loads this file with require(),
 // which fails on ES modules that use top-level await.

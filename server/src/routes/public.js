@@ -43,6 +43,7 @@ r.get('/articles/:slug', h(async (req, res) => {
   const a = await one('SELECT * FROM articles WHERE slug=? AND published=1', [req.params.slug]);
   if (!a) return res.status(404).json({ error: 'Not found' });
   await run('UPDATE articles SET views=views+1 WHERE id=?', [a.id]);
+  a.author = await one("SELECT name,title,bio,photo,linkedin,upi,qr FROM article_authors WHERE article_id=?", [a.id]) || null;
   if (a.custom_html) {
     const st = await one("SELECT v FROM settings WHERE k='article_style'");
     a.global_style = st ? st.v : '';

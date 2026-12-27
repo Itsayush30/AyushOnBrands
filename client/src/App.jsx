@@ -5,6 +5,7 @@ import Footer from './components/Footer.jsx';
 import CoffeeModal from './components/CoffeeModal.jsx';
 import FeedbackModal from './components/FeedbackModal.jsx';
 import { useAuth } from './auth/AuthContext.jsx';
+import Contribute from './pages/Contribute.jsx';
 import Home from './pages/Home.jsx';
 import Insights from './pages/Insights.jsx';
 import Categories from './pages/Categories.jsx';
@@ -12,6 +13,7 @@ import Post from './pages/Post.jsx';
 import About from './pages/About.jsx';
 import Contact from './pages/Contact.jsx';
 import Admin from './pages/Admin.jsx';
+import AdminErrorBoundary from './components/AdminErrorBoundary.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 
 export default function App() {
@@ -37,13 +39,14 @@ export default function App() {
       <Header dark={dark} toggle={() => setDark(!dark)} />
       <main>
         <Routes>
+          <Route path="/write-for-us" element={<Contribute />} />
           <Route path="/" element={<Home openCoffee={openCoffee} />} />
           <Route path="/insights" element={<Insights />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/post/:slug" element={<Post openCoffee={openCoffee} />} />
           <Route path="/about" element={<About openCoffee={openCoffee} />} />
           <Route path="/contact" element={<Contact />} />
-          <Route path="/admin" element={<Admin />} />
+          <Route path="/admin" element={<AdminErrorBoundary><Admin /></AdminErrorBoundary>} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="*" element={<div className="about"><h1>Page not found</h1></div>} />
         </Routes>

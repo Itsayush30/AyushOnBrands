@@ -20,7 +20,7 @@ async function req(path, { method = 'GET', body, admin, user } = {}) {
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && admin) auth.clear();
   if (res.status === 401 && user) { uauth.clear(); window.dispatchEvent(new Event('iub-logout')); }
-  if (!res.ok) { const e = new Error(data.error || 'Something went wrong'); e.status = res.status; throw e; }
+  if (!res.ok) { const e = new Error(data.error || 'Something went wrong'); e.status = res.status; e.code = data.code; throw e; }
   return data;
 }
 // Uploaded images are stored as /api/images/<id>. If the API lives on another host, point them there.
@@ -59,7 +59,14 @@ export const api = {
   feedback: (b) => req('/feedback', { method: 'POST', body: b, user: true }),
   contact: (b) => req('/contact', { method: 'POST', body: b }),
   login: (b) => req('/auth/login', { method: 'POST', body: b }),
+  contrib: {
+    list: () => req("/contributions", { user: true }),
+    submit: b => req("/contributions", { method: "POST", body: b, user: true })
+  },
   admin: {
+    contributions: () => req("/admin/contributions", { admin: true }),
+    updateContribution: (id, body) => req(`/admin/contributions/${id}`, { method: "PUT", body, admin: true }),
+    review: (id, action, feedback = "") => req(`/admin/contributions/${id}/${action}`, { method: "POST", body: { feedback }, admin: true }),
     articles: () => req('/admin/articles', { admin: true }),
     article: (id) => req(`/admin/articles/${id}`, { admin: true }),
     save: (id, b) => req(id ? `/admin/articles/${id}` : '/admin/articles', { method: id ? 'PUT' : 'POST', body: b, admin: true }),

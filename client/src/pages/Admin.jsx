@@ -79,19 +79,79 @@ function Editor({ id, back }) {
   );
 }
 
+function SubmissionEditor({ row, onCancel, onSaved }) {
+  const [f, setF] = useState(() => ({
+    title: row.title || '', slug: row.profile?.article_slug || '', category: row.category || CATS[0],
+    excerpt: row.excerpt || '', read_time: row.profile?.read_time || '5 min read', body: row.body || '',
+    profile: { name: row.profile?.name || '', title: row.profile?.title || '', bio: row.profile?.bio || '', linkedin: row.profile?.linkedin || '', upi: row.profile?.upi || '' }
+  }));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const change = (key) => (e) => setF((v) => ({ ...v, [key]: e.target.value }));
+  const changeProfile = (key) => (e) => setF((v) => ({ ...v, profile: { ...v.profile, [key]: e.target.value } }));
+  const save = async (e) => {
+    e.preventDefault(); setSaving(true); setError(''); setNotice('');
+    try { await api.admin.updateContribution(row.id, f); setNotice('Changes saved successfully.'); await onSaved(); }
+    catch (x) { setError(x.message || 'Could not save changes.'); }
+    finally { setSaving(false); }
+  };
+  return <form className="cf ed con-submission-editor" onSubmit={save}>
+    <h3>Edit contributor submission #{row.id}</h3>
+    <p>You can edit all article text and publication details, plus the author's public text details. Uploaded profile and QR images remain unchanged.</p>
+    <label>Article title<input required maxLength={200} value={f.title} onChange={change('title')}/></label>
+    <label>Article URL slug (optional)<input maxLength={80} value={f.slug} onChange={change('slug')} placeholder="Generated from the title if empty"/></label>
+    <label>Category<select value={f.category} onChange={change('category')}>{CATS.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
+    <label>Short description / excerpt<textarea required maxLength={400} rows={3} value={f.excerpt} onChange={change('excerpt')}/></label>
+    <label>Reading duration<input maxLength={30} value={f.read_time} onChange={change('read_time')} placeholder="e.g. 6 min read"/></label>
+    <label>Article body<textarea required rows={20} spellCheck={false} value={f.body} onChange={change('body')} style={{fontFamily:'monospace'}}/></label>
+    <small>HTML markup and normal URLs are supported. Use links such as &lt;a href="https://example.com"&gt;Read more&lt;/a&gt;. Unsafe scripts and unsupported markup are removed when saved.</small>
+    <h4>Author details</h4>
+    <label>Author name<input required maxLength={80} value={f.profile.name} onChange={changeProfile('name')}/></label>
+    <label>Designation<input required maxLength={120} value={f.profile.title} onChange={changeProfile('title')}/></label>
+    <label>Author bio<textarea required maxLength={600} rows={4} value={f.profile.bio} onChange={changeProfile('bio')}/></label>
+    <label>LinkedIn URL<input maxLength={300} value={f.profile.linkedin} onChange={changeProfile('linkedin')}/></label>
+    <label>UPI ID<input maxLength={100} value={f.profile.upi} onChange={changeProfile('upi')}/></label>
+    {error&&<p className="con-notice error" role="alert">{error}</p>}{notice&&<p className="con-notice success" role="status">{notice}</p>}
+    <div><button className="btn" disabled={saving}>{saving?'Saving…':'Save all changes'}</button> <button type="button" className="chip" onClick={onCancel} disabled={saving}>Close editor</button></div>
+  </form>;
+}
+
 export default function Admin() {
   const [authed, setAuthed] = useState(!!auth.get());
   const [tab, setTab] = useState('articles');
   const [rows, setRows] = useState([]);
+  const [loadError, setLoadError] = useState('');
+  const [loading, setLoading] = useState(false);
   const [userSearch, setUserSearch] = useState('');
   const [editing, setEditing] = useState(null); // null | 'new' | id
+  const [reviewingId, setReviewingId] = useState(null);
+  const [reviewNotice, setReviewNotice] = useState({});
+  const [submissionEditing, setSubmissionEditing] = useState(null);
 
   const load = useCallback(async () => {
     if (tab === 'style') return;
+    setLoading(true);
+    setLoadError('');
     try {
-      const fn = { articles: api.admin.articles, users: api.admin.users, comments: api.admin.comments, messages: api.admin.messages, feedback: api.admin.feedback, subscribers: api.admin.subscribers, campaigns: api.admin.campaigns }[tab];
-      setRows(await fn());
-    } catch { setAuthed(false); }
+      const fn = { submissions: api.admin.contributions, articles: api.admin.articles, users: api.admin.users, comments: api.admin.comments, messages: api.admin.messages, feedback: api.admin.feedback, subscribers: api.admin.subscribers, campaigns: api.admin.campaigns }[tab];
+      if (!fn) throw new Error(`Unknown admin section: ${tab}`);
+      const result = await fn();
+      // Accept both the current array response and a wrapped { rows: [] } response.
+      const list = Array.isArray(result) ? result : (Array.isArray(result?.rows) ? result.rows : []);
+      // Normalize optional/legacy author-profile fields so one malformed row cannot crash the whole admin page.
+      setRows(list.map((item) => {
+        let profile = item?.profile;
+        if (!profile && typeof item?.profile_json === 'string') {
+          try { profile = JSON.parse(item.profile_json); } catch { profile = {}; }
+        }
+        return { ...item, profile: profile && typeof profile === 'object' ? profile : {} };
+      }));
+    } catch (e) {
+      // Only an actual authentication failure should return the admin to the login screen.
+      if (e.status === 401) setAuthed(false);
+      else setLoadError(e.message || 'Could not load this section. Check the server and database logs.');
+    } finally { setLoading(false); }
   }, [tab]);
   useEffect(() => { if (authed && editing === null) load(); }, [authed, tab, editing, load]);
 
@@ -104,17 +164,30 @@ export default function Admin() {
       <div className="sec">
         <h1 className="sh">Admin</h1>
         <div>
-          {['articles', 'users', 'comments', 'messages', 'feedback', 'subscribers', 'campaigns', 'style'].map((t) => <button key={t} className={'chip' + (t === tab ? ' on' : '')} onClick={() => setTab(t)}>{t === 'style' ? 'article style' : t}</button>)}
+          {['articles', 'submissions', 'users', 'comments', 'messages', 'feedback', 'subscribers', 'campaigns', 'style'].map((t) => <button key={t} className={'chip' + (t === tab ? ' on' : '')} onClick={() => setTab(t)}>{t === 'submissions' ? 'Article submissions' : t === 'style' ? 'article style' : t}</button>)}
           <button className="chip" onClick={() => { auth.clear(); setAuthed(false); }}>Log out</button>
         </div>
       </div>
+      {loadError && <div className="con-notice error" role="alert"><strong>Could not load {tab}.</strong> {loadError} <button className="chip" onClick={load}>Try again</button></div>}
       {tab === 'articles' && <p><button className="btn" onClick={() => setEditing('new')}>+ New article</button></p>}
       {tab === 'style' && <StyleEditor />}
+      {tab === 'submissions' && submissionEditing && <SubmissionEditor key={submissionEditing.id} row={submissionEditing} onCancel={() => setSubmissionEditing(null)} onSaved={async () => { await load(); }} />}
+      {tab === 'submissions' && <div className="con-admin-heading"><div><h2>Contributor article submissions</h2><p>Review pending articles here. Approving an article publishes it on the website and sends the author an email.</p></div><button className="chip" onClick={load} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh submissions'}</button></div>}
       {tab === 'users' && <div className="cf" style={{ marginBottom: 14, maxWidth: 460 }}>
         <input type="search" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Search users by name or email" aria-label="Search users by name or email" />
         <small>{rows.length} registered {rows.length === 1 ? 'user' : 'users'}</small>
       </div>}
       {tab !== 'style' && <div className="tw"><table>
+        {tab === 'submissions' && <><thead><tr><th>Article / author</th><th>Status</th><th>Review</th></tr></thead><tbody>
+          {rows.map(r=>{const p=r.profile||{};return <tr key={r.id}><td><strong>{r.title||'Untitled submission'}</strong><br/>{p.name||'Author name unavailable'} · {p.title||'—'}<br/>{r.email||'Email unavailable'}</td><td>{r.status||'unknown'}<br/>Mail: {r.mail_status||'—'}</td><td>
+            <details><summary>Preview submission</summary><p>{p.bio||'No author bio provided.'}</p>{p.photo&&<img className="con-thumb" src={p.photo} alt="Author"/>}<p>{p.linkedin||''}</p><p>UPI: {p.upi||'—'}</p>{p.qr&&<img className="con-thumb" src={p.qr} alt="QR"/>}<p>{r.category||'—'} · {r.excerpt||''}</p>{r.cover&&<img className="con-thumb" src={r.cover} alt="Cover"/>}<div className="con-admin-body-preview" dangerouslySetInnerHTML={{__html:r.body||''}} /></details>
+            {reviewNotice[r.id]&&<p className={`con-notice ${reviewNotice[r.id].type}`} role={reviewNotice[r.id].type==='error'?'alert':'status'}>{reviewNotice[r.id].text}</p>}
+            {r.status==='pending'&&<><button className="chip" disabled={reviewingId===r.id} onClick={()=>setSubmissionEditing(r)}>Edit submission</button> <button className="chip" disabled={reviewingId===r.id} onClick={async()=>{if(!confirm('Approve and publish this article?'))return;setReviewingId(r.id);setReviewNotice(x=>({...x,[r.id]:null}));try{const result=await api.admin.review(r.id,'approve');setReviewNotice(x=>({...x,[r.id]:{type:'success',text:result.emailSent===false?'Article published successfully. The author notification email could not be sent; check SMTP settings.':'Article approved and published successfully. The author has been notified by email.'}}));await load();}catch(e){setReviewNotice(x=>({...x,[r.id]:{type:'error',text:`Publishing failed: ${e.message}`}}));}finally{setReviewingId(null);}}}>{reviewingId===r.id?'Publishing…':'Approve & publish'}</button> <button className="chip" disabled={reviewingId===r.id} onClick={async()=>{const feedback=prompt('Reason for rejection (optional)');if(feedback===null)return;setReviewingId(r.id);setReviewNotice(x=>({...x,[r.id]:null}));try{await api.admin.review(r.id,'reject',feedback);setReviewNotice(x=>({...x,[r.id]:{type:'success',text:'Submission rejected successfully.'}}));await load();}catch(e){setReviewNotice(x=>({...x,[r.id]:{type:'error',text:`Rejection failed: ${e.message}`}}));}finally{setReviewingId(null);}}}>Reject</button></>}
+            {r.status==='published'&&r.mail_status!=='sent'&&<button className="chip" disabled={reviewingId===r.id} onClick={async()=>{setReviewingId(r.id);try{const v=await api.admin.review(r.id,'resend');setReviewNotice(x=>({...x,[r.id]:{type:v.ok?'success':'error',text:v.ok?'Publication email sent successfully.':'Article is published, but the email could not be sent. Check SMTP settings.'}}));await load();}catch(e){setReviewNotice(x=>({...x,[r.id]:{type:'error',text:e.message}}));}finally{setReviewingId(null);}}}>{reviewingId===r.id?'Sending…':'Retry email'}</button>}
+          </td></tr>;})}
+          {!loading && rows.length === 0 && <tr><td colSpan="3">No article submissions found yet. Once a contributor successfully submits an article, it will appear here. Click Refresh submissions to check again.</td></tr>}
+          {loading && <tr><td colSpan="3">Loading submissions…</td></tr>}
+        </tbody></>}
         {tab === 'articles' && <><thead><tr><th>Title</th><th>Category</th><th>Views</th><th>Status</th><th></th></tr></thead><tbody>
           {rows.map((r) => <tr key={r.id}><td>{r.title}</td><td>{r.category}</td><td>{r.views}</td><td>{r.published ? 'Live' : 'Draft'}</td>
             <td><button className="chip" onClick={() => setEditing(r.id)}>Edit</button> <button className="chip" onClick={act(() => confirm('Delete?') && api.admin.remove(r.id))}>Delete</button></td></tr>)}

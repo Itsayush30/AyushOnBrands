@@ -38,6 +38,7 @@ export default function Header({ dark, toggle }) {
           <NavLink to="/insights" className={cls} reloadDocument>Insights</NavLink>
           <NavLink to="/categories" className={cls} reloadDocument>Categories</NavLink>
           <NavLink to="/about" className={cls} reloadDocument>About</NavLink>
+          <NavLink to="/write-for-us" className={cls} reloadDocument>Write for Us</NavLink>
           <NavLink to="/contact" className={cls} reloadDocument>Contact</NavLink>
           {/* CHANGED: shows a sun in dark mode (click for light) and a moon in light mode (click for dark) */}
           <button type="button" onClick={toggle} aria-label="Toggle dark mode" title={dark ? 'Switch to light mode' : 'Switch to dark mode'}>

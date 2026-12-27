@@ -1,0 +1,575 @@
+
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../api.js';
+import { useAuth } from '../auth/AuthContext.jsx';
+import { CATS } from '../config.js';
+
+const initial = {
+  title: '',
+  category: CATS[0],
+  excerpt: '',
+  body: '',
+  cover: '',
+  agree: false
+};
+
+async function image(file) {
+  if (!file) return '';
+
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    throw Error('Choose a JPG, PNG or WebP image.');
+  }
+
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(bmp.width * scale));
+  c.height = Math.max(1, Math.round(bmp.height * scale));
+
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
+
+  return c.toDataURL('image/png');
+}
+
+export default function Contribute() {
+  const { user, openAuth } = useAuth();
+
+  const [f, setF] = useState(initial);
+
+  const [p, setP] = useState({
+    name: '',
+    title: '',
+    bio: '',
+    linkedin: '',
+    upi: '',
+    photo: '',
+    qr: '',
+    consent: false
+  });
+
+  const [rows, setRows] = useState([]);
+  const [msg, setMsg] = useState('');
+  const [msgType, setMsgType] = useState('success');
+  const [historyError, setHistoryError] = useState('');
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [stage, setStage] = useState('');
+  const [preview, setPreview] = useState(false);
+
+  const load = async () => {
+    setHistoryLoading(true);
+    setHistoryError('');
+
+    try {
+      const r = await api.contrib.list();
+
+      setRows(Array.isArray(r.rows) ? r.rows : []);
+      setP(x => ({ ...x, ...(r.profile || {}) }));
+    } catch (e) {
+      setHistoryError(e.message || 'Could not load submission history.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (user) load();
+  }, [user?.id]);
+
+  const field = key => e => {
+    setF({ ...f, [key]: e.target.value });
+  };
+
+  const pf = key => e => {
+    setP({ ...p, [key]: e.target.value });
+  };
+
+  const upload = (key, profile = false) => async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploading(true);
+    setStage('Preparing your image');
+
+    try {
+      const data = await image(file);
+
+      if (data.length > 2800000) {
+        throw Error(
+          'Image too large. Choose a smaller image (under approximately 2 MB).'
+        );
+      }
+
+      (profile ? setP : setF)(x => ({
+        ...x,
+        [key]: data
+      }));
+
+      setMsg('');
+    } catch (x) {
+      setMsgType('error');
+      setMsg(x.message);
+    } finally {
+      setUploading(false);
+      setStage('');
+      e.target.value = '';
+    }
+  };
+
+  const submit = async e => {
+    e.preventDefault();
+
+    setBusy(true);
+    setStage('Submitting your article securely');
+    setMsg('');
+
+    try {
+      const result = await api.contrib.submit({
+        ...f,
+        profile: p
+      });
+
+      setF(initial);
+      setPreview(false);
+      setMsgType('success');
+
+      setMsg(
+        `Your article was submitted successfully (submission #${result.id}). It is now awaiting editorial review. We will email you when it is published.`
+      );
+
+      setBusy(false);
+      setStage('');
+
+      // Refresh submission history in the background.
+      load();
+    } catch (x) {
+      setMsgType('error');
+      setMsg(
+        x.message || 'Your article could not be submitted. Please try again.'
+      );
+
+      setBusy(false);
+      setStage('');
+    }
+  };
+
+  const file = (label, key, profile = false, required = false) => (
+    <label className="con-field">
+      {label}
+
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        required={required && !(profile ? p : f)[key]}
+        onChange={upload(key, profile)}
+      />
+
+      {(profile ? p : f)[key] && (
+        <img
+          className="con-thumb"
+          src={(profile ? p : f)[key]}
+          alt="Selected image"
+        />
+      )}
+    </label>
+  );
+
+  return (
+    <section className="w con con-page">
+
+      <div className="con-heading">
+        <h1>Write for Us</h1>
+
+        <p>
+          Share your original business, branding and marketing insights
+          with our readers. Become a part of the AyushOnBrands community.
+        </p>
+      </div>
+
+      {!user ? (
+        <div className="con-auth-card">
+
+          <h2>Join Our Contributor Community</h2>
+
+          <p>
+            Have an idea worth sharing? Join AyushOnBrands and contribute
+            your knowledge, perspectives and original articles.
+          </p>
+
+          <div className="con-auth-actions">
+
+            <button
+              type="button"
+              className="btn con-auth-button"
+              onClick={() =>
+                openAuth('login', 'Log in to submit an article.')
+              }
+            >
+              Log In
+            </button>
+
+            <button
+              type="button"
+              className="btn con-auth-button"
+              onClick={() => openAuth('signup')}
+            >
+              Create Account
+            </button>
+
+          </div>
+
+          <p className="con-auth-note">
+            Already have an account? Log in. New to AyushOnBrands?
+            Create an account to get started.
+          </p>
+
+        </div>
+      ) : (
+        <>
+
+          {msg && (
+            <div
+              className={`con-notice ${msgType}`}
+              role={msgType === 'error' ? 'alert' : 'status'}
+            >
+              {msg}
+            </div>
+          )}
+
+          <form className="cf ed" onSubmit={submit}>
+
+            <div className="con-form-section">
+
+              <h2>Author Profile</h2>
+
+              <p>
+                Your name, photo, designation and bio appear on your
+                published article.
+              </p>
+
+              <label className="con-field">
+                Author display name
+
+                <input
+                  required
+                  maxLength={80}
+                  value={p.name}
+                  onChange={pf('name')}
+                />
+              </label>
+
+              <label className="con-field">
+                Registered email ID (private)
+
+                <input
+                  value={user.email}
+                  readOnly
+                  type="email"
+                />
+
+                <small>
+                  Publication notifications will be sent to this email.
+                  It is not displayed publicly.
+                </small>
+              </label>
+
+              {file('Profile image *', 'photo', true, true)}
+
+              <label className="con-field">
+                Designation
+
+                <input
+                  required
+                  maxLength={120}
+                  placeholder="e.g. MBA Student | Marketing"
+                  value={p.title}
+                  onChange={pf('title')}
+                />
+              </label>
+
+              <label className="con-field">
+                Author bio
+
+                <textarea
+                  required
+                  maxLength={600}
+                  rows={4}
+                  value={p.bio}
+                  onChange={pf('bio')}
+                />
+              </label>
+
+              <label className="con-field">
+                LinkedIn URL (optional)
+
+                <input
+                  type="url"
+                  value={p.linkedin}
+                  onChange={pf('linkedin')}
+                  placeholder="https://www.linkedin.com/in/..."
+                />
+              </label>
+
+            </div>
+
+            <div className="con-form-section">
+
+              <h2>Optional Author Support</h2>
+
+              <p>
+                Readers can voluntarily support your work through
+                the payment details you choose to share.
+              </p>
+
+              <label className="con-field">
+                UPI ID
+
+                <input
+                  value={p.upi}
+                  onChange={pf('upi')}
+                  placeholder="name@bank"
+                  maxLength={100}
+                />
+              </label>
+
+              {file('UPI QR image (optional)', 'qr', true)}
+
+              {(p.upi || p.qr) && (
+                <label className="con-checkbox">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={p.consent}
+                    onChange={e =>
+                      setP({ ...p, consent: e.target.checked })
+                    }
+                  />
+
+                  <span>
+                    I consent to displaying these payment details publicly
+                    on my article. Contributions are voluntary.
+                  </span>
+                </label>
+              )}
+
+            </div>
+
+            <div className="con-form-section">
+
+              <h2>Article Details</h2>
+
+              <label className="con-field">
+                Title
+
+                <input
+                  required
+                  maxLength={200}
+                  value={f.title}
+                  onChange={field('title')}
+                />
+              </label>
+
+              <label className="con-field">
+                Category
+
+                <select
+                  value={f.category}
+                  onChange={field('category')}
+                >
+                  {CATS.map(c => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="con-field">
+                Short description
+
+                <textarea
+                  required
+                  maxLength={400}
+                  rows={3}
+                  value={f.excerpt}
+                  onChange={field('excerpt')}
+                />
+              </label>
+
+              {file('Cover image *', 'cover', false, true)}
+
+              <label className="con-field">
+                Article body
+
+                <textarea
+                  required
+                  rows={15}
+                  value={f.body}
+                  onChange={field('body')}
+                  placeholder={'Write your article here. HTML tags are supported. You may also paste a normal URL. Example: <a href="https://example.com">link text</a>'}
+                />
+              </label>
+
+              <small>
+                HTML formatting and clickable links are supported.
+                Add a normal HTTPS URL or use an HTML anchor such as
+                &lt;a href="https://example.com"&gt;Read more&lt;/a&gt;.
+                Custom scripts and styling are not accepted.
+              </small>
+
+              <label className="con-checkbox">
+                <input
+                  type="checkbox"
+                  required
+                  checked={f.agree}
+                  onChange={e =>
+                    setF({ ...f, agree: e.target.checked })
+                  }
+                />
+
+                <span>
+                  I confirm this is my original work and agree to
+                  editorial review and publication if approved.
+                </span>
+              </label>
+
+            </div>
+
+            <div className="con-actions">
+
+              <button
+                type="button"
+                className="chip"
+                onClick={() => setPreview(!preview)}
+              >
+                {preview ? 'Hide Preview' : 'Preview Article'}
+              </button>
+
+              <button
+                className="btn"
+                disabled={busy || uploading}
+              >
+                {busy
+                  ? 'Submitting…'
+                  : uploading
+                    ? 'Preparing image…'
+                    : 'Submit for Review'}
+              </button>
+
+            </div>
+
+            {(busy || uploading) && (
+              <div
+                className="con-progress"
+                role="status"
+                aria-live="polite"
+              >
+
+                <div className="con-progress-top">
+                  <span
+                    className="con-spinner"
+                    aria-hidden="true"
+                  />
+
+                  <span>{stage || 'Please wait'}</span>
+                </div>
+
+                <div className="con-progress-track">
+                  <span />
+                </div>
+
+                <small>
+                  Your article and images are being securely processed.
+                  Please keep this page open.
+                </small>
+
+              </div>
+            )}
+
+            {preview && (
+              <div className="con-preview">
+
+                <h2>{f.title || 'Article title'}</h2>
+
+                <p>
+                  {p.name} {p.title && `· ${p.title}`}
+                </p>
+
+                <p>{f.excerpt}</p>
+
+                {f.cover && (
+                  <img src={f.cover} alt="Cover" />
+                )}
+
+                <pre>{f.body}</pre>
+
+              </div>
+            )}
+
+          </form>
+
+          <div className="con-history">
+
+            <h2>My Submissions</h2>
+
+            {historyError && (
+              <div className="con-notice error" role="alert">
+                Submission history could not be loaded: {historyError}
+
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={load}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            {historyLoading ? (
+              <p>Loading your submissions…</p>
+            ) : rows.length ? (
+              rows.map(r => (
+                <div className="con-item" key={r.id}>
+
+                  <strong>{r.title}</strong>
+
+                  {' · '}
+
+                  <span className={`con-status ${r.status}`}>
+                    {r.status}
+                  </span>
+
+                  {r.published_slug && (
+                    <>
+                      {' · '}
+                      <Link to={'/post/' + r.published_slug}>
+                        Read article
+                      </Link>
+                    </>
+                  )}
+
+                  {r.feedback && (
+                    <p>Editorial feedback: {r.feedback}</p>
+                  )}
+
+                </div>
+              ))
+            ) : (
+              !historyError && (
+                <p>
+                  No submissions yet. Articles you submit will appear here.
+                </p>
+              )
+            )}
+
+          </div>
+
+        </>
+      )}
+
+    </section>
+  );
+}
