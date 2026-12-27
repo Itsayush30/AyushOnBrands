@@ -630,7 +630,7 @@ body {
 }
 .hd .theme-switch:hover, .hd .menu-trigger:hover { background:rgba(255,255,255,.12); color:#fff; }
 .hd .theme-switch svg, .hd .menu-trigger svg { width:22px; height:22px; }
-.hd .menu-trigger { border:1px solid rgba(255,255,255,.25); border-radius:9px; color:#fff; }
+.hd .menu-trigger { border:0; border-radius:0; color:#fff; }
 .hd .menu-overlay {
   position:fixed; inset:0; z-index:100; background:rgba(5,15,27,.55);
   display:flex; justify-content:flex-end;
@@ -674,7 +674,7 @@ body {
     font-size:15px; font-weight:600; color:#d4e1ef; border:0; border-bottom:3px solid transparent;
   }
   .hd .quick-nav a.on, .hd .quick-nav a:hover { color:#fff; border-bottom-color:var(--butter); }
-  .hd .quick-nav a[href="/write-for-us"] { color:var(--butter); }
+
 }
 @media (max-width:380px) {
   .hd .header-main { padding:0 12px; }
@@ -753,4 +753,25 @@ body {
   }
   .hd .mobile-actions .mobile-user { min-width: 0; }
   .hd .mobile-actions .mobile-user em { min-width: 0; }
+}
+
+/* Mobile quick navigation: identical styling for all four links. */
+@media (max-width: 960px) {
+  .hd .quick-nav a,
+  .hd .quick-nav a[href="/write-for-us"] {
+    color: #d4e1ef;
+    font-weight: 600;
+    background: transparent;
+  }
+  .hd .quick-nav a.on,
+  .hd .quick-nav a:hover { color: #fff; }
+  .hd .menu-trigger,
+  .hd .menu-trigger:hover,
+  .hd .menu-trigger:active,
+  .hd .menu-trigger:focus {
+    border: 0; border-radius: 0; box-shadow: none; background: transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hd .menu-trigger:focus:not(:focus-visible) { outline: none; }
+  .hd .menu-trigger:focus-visible { outline: 2px solid var(--butter); outline-offset: 3px; }
 }
