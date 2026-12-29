@@ -17,12 +17,15 @@ img{max-width:100%;height:auto}
 // style (header offset, full-height, background) from adding blank space inside the frame.
 const FRAME_FIX = '<style>#iub{padding-top:0!important;min-height:0!important;background:transparent!important}#iub .body{margin:0}</style>';
 
+// Added last so pasted article styles cannot make the article wider than a phone screen.
+const MOBILE_FIX = '<style>@media (max-width:600px){body{overflow-wrap:break-word}img,video,iframe{max-width:100%!important}pre{max-width:100%;overflow-x:auto}table{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:auto;font-size:14px}th,td{padding:8px 6px!important}}</style>';
+
 function buildDoc(html, dark, shared) {
   // Make /api/images/... links work even when the API is on another host.
   const imgBase = imgSrc('/api/images/');
   const src = String(html || '').replace(/(["'(=\s])\/api\/images\//g, (_m, c) => c + imgBase);
   const has = !!(shared && shared.trim());
-  const head = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${has ? '' : `<link rel="stylesheet" href="${FONTS}">`}<style>${baseCss(dark)}</style>${has ? shared + FRAME_FIX : ''}`;
+  const head = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${has ? '' : `<link rel="stylesheet" href="${FONTS}">`}<style>${baseCss(dark)}</style>${has ? shared + FRAME_FIX : ''}${MOBILE_FIX}`;
   const open = has ? `<div id="iub"${dark ? ' class="dark"' : ''}><div class="body">` : '';
   const close = has ? '</div></div>' : '';
   const cls = dark ? ' class="dark"' : '';

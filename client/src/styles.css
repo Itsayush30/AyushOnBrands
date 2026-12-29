@@ -790,3 +790,22 @@ body {
 .con-item small{color:var(--mute)}
 .con-item p{margin:8px 0;font-size:15px}
 .con-feedback{padding:10px 12px;border-radius:8px;background:var(--tint)}
+
+/* Article page on small screens: nothing may push the page sideways */
+.art{width:100%;box-sizing:border-box}
+.art h1,.art .body,.art .au,.art .author-support{overflow-wrap:break-word;min-width:0}
+.art .au>div{min-width:0}
+.body a{overflow-wrap:anywhere}
+.body img,.body video,.body iframe{max-width:100%}
+.body img,.body video{height:auto}
+.body pre{max-width:100%;overflow-x:auto}
+@media (max-width:600px){
+  .art{padding:24px 16px 96px}
+  /* tables fit the screen; very wide ones scroll inside their own box */
+  .body table{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto;font-size:14px;line-height:1.5}
+  .body th,.body td{padding:8px 6px;overflow-wrap:break-word;word-break:normal}
+  .art .sup,.art .author-support{padding:20px 14px}
+  .art .author-upi{flex-direction:column;text-align:center}
+}
+/* icon-only feedback button on phones so it covers less of the article */
+@media (max-width:600px){.fab{font-size:0!important;width:48px;height:48px;padding:0!important;justify-content:center;display:flex;align-items:center}.fab span{font-size:20px}}
