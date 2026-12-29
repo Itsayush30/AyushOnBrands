@@ -32,7 +32,7 @@ app.use(helmet({
 }));
 app.use(compression());
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || true }));
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '12mb' }));
 app.use('/api', rateLimit({ windowMs: 60 * 1000, limit: 200 }));
 
 app.get('/api/health', async (_req, res) => {

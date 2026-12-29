@@ -13,9 +13,9 @@ const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const validImage = s => typeof s === 'string' && s.length < 2800000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(s) && (()=>{const b=Buffer.from(s.split(',')[1],'base64');return (b[0]===255&&b[1]===216)||(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))||(b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP');})();
 function imageParts(s){const [head,data]=s.split(',');return [head.slice(5,-7),Buffer.from(data,'base64')];}
 const profile = p => ({name:text(p.name,80), title:text(p.title,120), bio:text(p.bio,600), linkedin:text(p.linkedin,300), upi:text(p.upi,100), photo:p.photo||'', qr:p.qr||'', consent:p.consent===true});
-const validProfile = p => p.name && p.title && p.bio && validImage(p.photo) && (!p.linkedin || /^https:\/\/(www\.)?linkedin\.com\/[^\s]+$/i.test(p.linkedin)) && (!p.upi || /^[a-z0-9._-]+@[a-z0-9.-]+$/i.test(p.upi)) && (!p.qr || validImage(p.qr)) && (!(p.upi||p.qr)||p.consent);
+const validProfile = p => p.name && p.title && p.bio && validImage(p.photo) && (!p.linkedin || /^https:\/\/([a-z]{2,3}\.)?linkedin\.com\/[^\s]+$/i.test(p.linkedin)) && (!p.upi || /^[a-z0-9._-]+@[a-z0-9.-]+$/i.test(p.upi)) && (!p.qr || validImage(p.qr)) && (!(p.upi||p.qr)||p.consent);
 r.get('/contributions', requireUser, h(async(req,res)=>{
- const rows=await query('SELECT id,title,status,feedback,published_slug,created_at FROM contributions WHERE user_id=? ORDER BY id DESC',[req.user.id]);
+ const rows=await query('SELECT id,title,category,status,feedback,published_slug,created_at FROM contributions WHERE user_id=? ORDER BY id DESC',[req.user.id]);
  const last=await one('SELECT profile_json FROM contributions WHERE user_id=? ORDER BY id DESC LIMIT 1',[req.user.id]);
  res.json({rows,profile:last?JSON.parse(last.profile_json):{name:req.user.name}});
 }));

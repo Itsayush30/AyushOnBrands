@@ -1,7 +1,12 @@
 import mysql from 'mysql2/promise';
+import net from 'net';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
+// Node's default 250 ms per-address connect attempt can time out on a remote
+// database (ERR_SOCKET_CONNECTION_TIMEOUT), so use a single normal connect.
+net.setDefaultAutoSelectFamily?.(false);
 
 const ssl = String(process.env.DB_SSL).toLowerCase() === 'true' ? { rejectUnauthorized: false } : undefined;
 

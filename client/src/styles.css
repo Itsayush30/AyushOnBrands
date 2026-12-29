@@ -775,3 +775,18 @@ body {
   .hd .menu-trigger:focus:not(:focus-visible) { outline: none; }
   .hd .menu-trigger:focus-visible { outline: 2px solid var(--butter); outline-offset: 3px; }
 }
+
+/* Write for Us: field errors, counters, submissions */
+.con .con-group .con-field{margin-bottom:4px}
+.con small.con-count{display:block;text-align:right;color:var(--mute);font-size:13px}
+.con small.con-error{display:block;color:#c0392b;font-size:14px;margin:4px 0}
+:root.dark .con small.con-error{color:#ff8a80}
+.con .con-invalid input,.con .con-invalid textarea{border-color:#c0392b}
+.con-notice ul{margin:8px 0 0;padding-left:20px}
+.con-history-head,.con-item-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.con-item-head strong{overflow-wrap:anywhere;min-width:0}
+.con-history-head h2{margin:0}
+.con-filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.con-item small{color:var(--mute)}
+.con-item p{margin:8px 0;font-size:15px}
+.con-feedback{padding:10px 12px;border-radius:8px;background:var(--tint)}
