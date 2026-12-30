@@ -877,17 +877,18 @@ body {
 }
 
 /*
-  The description occupies the remaining content space.
-  ArticleCard.jsx can set --article-description-lines after measuring the
-  available height. The 3-line fallback keeps the layout controlled until
-  that small component-side measurement is added.
+  The description box takes all the remaining space in the card.
+  ArticleCard.jsx measures that box and sets --article-description-lines.
 */
+.grid .article-card-desc {
+  position: relative;
+  flex: 1 0 auto;
+  margin: 0 0 14px;
+}
+
 .grid .article-card p {
   display: -webkit-box;
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  margin: 0 0 14px;
+  margin: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
   color: var(--mute);
@@ -896,6 +897,17 @@ body {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--article-description-lines, 3);
   line-clamp: var(--article-description-lines, 3);
+}
+
+.grid .article-card p.article-card-desc-text {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+}
+
+.grid .article-card p.article-card-desc-sizer {
+  visibility: hidden;
 }
 
 /* Metadata stays together at the bottom edge of every card. */
@@ -953,4 +965,10 @@ body {
   .grid .article-card .meta {
     font-size: 13px;
   }
+}
+
+/* Author name on article cards: bold, near-white in dark mode, navy in light. */
+.grid .article-card .article-card-author {
+  color: var(--ink);
+  font-weight: 700;
 }
