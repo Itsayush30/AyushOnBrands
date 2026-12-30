@@ -1,0 +1,48 @@
+/* One shared look for every page. Change colours here. */
+:root{--violet:#6c4cff;--rose:#d6246e;--pink:#ff4d8d;--cyan:#19c8d8;--gold:#ffc93c;
+  --grad:linear-gradient(100deg,var(--violet),var(--rose));
+  --navy:#17113a;--card:#fff;--ink:#17113a;--milk:#f7f5ff;--blue:#5635e0;--tint:#ede9ff;--butter:#ffc93c;--line:#ddd6fb;--mute:#59547a;--sk1:#ede9ff;--sk2:#faf9ff}
+:root.dark{--navy:#120d2e;--card:#17122f;--ink:#f1eeff;--milk:#0c0920;--tint:#231c47;--line:#342b63;--mute:#b2abd6;--blue:#a996ff;--sk1:#231c47;--sk2:#342b63}
+
+/* drifting aurora behind everything */
+body::before{content:'';position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle at 20% 25%,rgba(108,76,255,.22),transparent 38%),radial-gradient(circle at 80% 30%,rgba(255,77,141,.18),transparent 36%),radial-gradient(circle at 50% 80%,rgba(25,200,216,.16),transparent 40%);
+  animation:aurora 18s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:translate3d(5%,-4%,0) rotate(8deg) scale(1.1)}}
+
+h1,h2,h3,.logo,.sh,.cat b,.box b,.res,.end,.qt,.xp b,.ti b,.ft b,.c b,.hd .drawer-head strong{font-family:'Bricolage Grotesque',Arial,sans-serif;letter-spacing:-.015em}
+.hero h1{font-size:clamp(38px,7vw,68px);font-weight:800;line-height:1.05;padding-bottom:6px;width:fit-content;
+  background:linear-gradient(100deg,var(--ink) 20%,var(--violet),var(--pink),var(--ink) 85%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 8s linear infinite alternate}
+@keyframes flow{to{background-position:100% 0}}
+.sh{font-size:30px}
+.kick{color:var(--blue);letter-spacing:0}
+
+/* header + footer */
+.hd,.ft{background:var(--navy)}
+.hd::after{content:'';position:absolute;left:0;right:0;bottom:-3px;height:3px;background:linear-gradient(90deg,var(--violet),var(--pink),var(--gold),var(--cyan),var(--violet));background-size:200% 100%;animation:slide 6s linear infinite}
+.ft{border-top:3px solid var(--violet)}
+@keyframes slide{to{background-position:-200% 0}}
+.pb i{background:var(--grad)}
+
+/* every button */
+.btn,.hb.fill,.fab,.chip.on,.tabs button.on,.fx-go{background:var(--grad);color:#fff;border:0;border-radius:99px;transition:transform .2s,box-shadow .2s}
+.btn:hover,.hb.fill:hover,.fab:hover,.fx-go:hover{background:var(--grad);color:#fff;transform:translateY(-3px);box-shadow:0 10px 24px -8px var(--violet)}
+.chip{transition:transform .2s,border-color .2s}
+.chip:hover{transform:translateY(-2px);border-color:var(--violet)}
+.shr a:hover,.shr button:hover,.sl a:hover{background:var(--grad);border-color:transparent;color:#fff}
+
+/* every surface: same radius, border and lift */
+.card,.cat,.box,.au,.c,.xp div,.ct a,.con .cf,.con-item,.con-preview,.con-progress,.author-support,.con-submission-editor,.con-auth-card,.mb{border-radius:22px;border-color:var(--line)}
+.card,.cat,.ct a,.au,.con .cf{box-shadow:0 12px 34px -22px rgba(86,53,224,.55)}
+.cat,.ct a{transition:transform .25s,box-shadow .25s,border-color .25s}
+.cat:hover,.ct a:hover{transform:translateY(-6px) rotate(-1deg);border-color:var(--violet);box-shadow:0 22px 40px -20px var(--violet)}
+.cat,.xp div{border-left-color:var(--violet)}
+.tag,.pc>span.in{background:var(--tint);color:var(--blue)}
+.res,.end{background:var(--grad);color:#fff;border-radius:22px}
+.hp{border:6px solid transparent;background:var(--grad) border-box}
+
+/* forms */
+.bar input,input:not([type=checkbox]),textarea,select{border-radius:14px}
+.bar input:focus,input:focus,textarea:focus,select:focus{border-color:var(--violet);box-shadow:0 0 0 4px rgba(108,76,255,.18)}
+
+@media(prefers-reduced-motion:reduce){body::before,.hero h1,.hd::after{animation:none}}

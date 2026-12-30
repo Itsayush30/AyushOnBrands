@@ -1,0 +1,55 @@
+/* Article card effects + expanded view */
+@property --fx-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+.grid .article-card.fx{position:relative;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .18s ease-out,box-shadow .3s}
+.grid .article-card.fx:hover,.grid .article-card.fx:focus-within{transform:perspective(900px) translateY(-8px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));box-shadow:0 24px 50px -18px rgba(47,111,176,.6)}
+.grid .article-card.fx-away{visibility:hidden}
+
+/* spinning border */
+.article-card.fx::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:3px;pointer-events:none;z-index:3;opacity:0;transition:opacity .3s;
+  background:conic-gradient(from var(--fx-a),var(--gold),var(--pink),var(--violet),var(--cyan),var(--gold));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.article-card.fx:hover::before,.article-card.fx:focus-within::before{opacity:1;animation:fx-spin 2.5s linear infinite}
+/* spotlight */
+.article-card.fx::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(123,92,255,.18),transparent 70%)}
+.article-card.fx:hover::after{opacity:1}
+
+.fx-link{color:inherit;text-decoration:none}
+.fx-link::after{content:'';position:absolute;inset:0;z-index:1}
+
+.grid .article-card p.fx-desc{display:block;-webkit-line-clamp:unset;line-clamp:unset}
+.grid .article-card p.fx-visible,.grid .article-card p.fx-probe{position:absolute;top:0;left:0;right:0}
+.grid .article-card p.fx-probe{visibility:hidden}
+
+.fx-more{display:inline-block;position:relative;z-index:2;border:0;padding:0 10px;border-radius:99px;font:700 13px/20px 'Source Sans 3',Arial,sans-serif;color:#fff;cursor:pointer;white-space:nowrap;vertical-align:top;margin-top:1px;
+  background:linear-gradient(90deg,var(--violet),var(--rose),var(--violet));background-size:200% 100%;animation:fx-flow 3s linear infinite}
+.fx-more:hover{box-shadow:0 0 16px #7b5cffaa}
+.fx-more:focus-visible,.fx-x:focus-visible,.fx-go:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+.fx-dialog{border:0;padding:0;width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border-radius:24px;background:var(--card);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+.fx-dialog::backdrop{background:radial-gradient(circle at 20% 20%,#7b5cff99,transparent 55%),radial-gradient(circle at 85% 80%,#d6336c88,transparent 55%),rgba(5,12,22,.78);backdrop-filter:blur(10px);animation:fx-fade .4s both}
+.fx-closing::backdrop{animation:fx-fade .38s reverse both}
+.fx-media{aspect-ratio:16/9;max-height:42dvh;width:100%;overflow:hidden}
+.fx-media img{width:100%;height:100%;object-fit:cover;display:block;animation:fx-zoom 1.4s cubic-bezier(.2,.8,.2,1) both}
+.fx-body{padding:24px clamp(18px,5vw,40px) 32px}
+.fx-body h2{font-size:clamp(24px,4.5vw,36px);margin:8px 0 14px;overflow-wrap:anywhere}
+.fx-full{font-size:19px;line-height:1.7;margin:0 0 18px;overflow-wrap:anywhere}
+.fx-full span{animation:fx-word .5s both}
+.fx-meta{color:var(--mute);font-size:15px}
+.fx-meta b{color:var(--ink);margin-right:10px}
+.fx-go{display:inline-block;padding:11px 24px;border-radius:99px;background:var(--gold);color:#14283d;font-weight:700;transition:transform .2s}
+.fx-go:hover{transform:scale(1.06) rotate(-2deg)}
+.fx-x{position:sticky;float:right;top:12px;margin:12px 12px -54px 0;z-index:5;width:42px;height:42px;border-radius:50%;border:0;background:#fff;color:#14283d;font-size:18px;cursor:pointer;box-shadow:0 4px 18px #0006;transition:transform .3s}
+.fx-x:hover{transform:rotate(90deg) scale(1.1)}
+
+@keyframes fx-spin{to{--fx-a:360deg}}
+@keyframes fx-flow{to{background-position:-200% 0}}
+@keyframes fx-fade{from{opacity:0}}
+@keyframes fx-zoom{from{transform:scale(1.35)}}
+@keyframes fx-word{from{opacity:0;filter:blur(8px)}}
+
+@media (prefers-reduced-motion:reduce){
+  .article-card.fx::before,.fx-more,.fx-media img,.fx-full span,.fx-dialog::backdrop{animation:none!important}
+  .grid .article-card.fx,.grid .article-card.fx:hover{transform:none}
+}

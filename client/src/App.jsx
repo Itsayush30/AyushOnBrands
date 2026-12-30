@@ -20,13 +20,12 @@ export default function App() {
   const [coffee, setCoffee] = useState(false);
   const [feedback, setFeedback] = useState(false);
   const { user, openAuth } = useAuth();
-  const [dark, setDark] = useState(() => localStorage.getItem('iub-theme') === 'dark');
+  const [dark, setDark] = useState(() => localStorage.getItem('iub-theme-v2') !== 'light');
   const { pathname } = useLocation();
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
-    localStorage.setItem('iub-theme', dark ? 'dark' : 'light');
-  }, [dark]);
+localStorage.setItem('iub-theme-v2', dark ? 'dark' : 'light');  }, [dark]);
   useEffect(() => window.scrollTo(0, 0), [pathname]);
 
   const openCoffee = () => setCoffee(true);
