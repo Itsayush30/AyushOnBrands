@@ -2,17 +2,17 @@
 @property --fx-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 
 .grid .article-card.fx{position:relative;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .18s ease-out,box-shadow .3s}
-.grid .article-card.fx:hover,.grid .article-card.fx:focus-within{transform:perspective(900px) translateY(-8px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));box-shadow:0 24px 50px -18px rgba(47,111,176,.6)}
+.grid .article-card.fx:hover,.grid .article-card.fx:focus-within{transform:perspective(900px) translateY(-8px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));box-shadow:0 24px 50px -18px rgba(15,31,51,.55)}
 .grid .article-card.fx-away{visibility:hidden}
 
 /* spinning border */
 .article-card.fx::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:3px;pointer-events:none;z-index:3;opacity:0;transition:opacity .3s;
-  background:conic-gradient(from var(--fx-a),var(--gold),var(--pink),var(--violet),var(--cyan),var(--gold));
+  background:conic-gradient(from var(--fx-a),var(--gold),var(--cyan),var(--violet),var(--cyan),var(--gold));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .article-card.fx:hover::before,.article-card.fx:focus-within::before{opacity:1;animation:fx-spin 2.5s linear infinite}
 /* spotlight */
 .article-card.fx::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;
-  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(123,92,255,.18),transparent 70%)}
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(181,148,84,.12),transparent 70%)}
 .article-card.fx:hover::after{opacity:1}
 
 .fx-link{color:inherit;text-decoration:none}
@@ -24,11 +24,11 @@
 
 .fx-more{display:inline-block;position:relative;z-index:2;border:0;padding:0 10px;border-radius:99px;font:700 13px/20px 'Source Sans 3',Arial,sans-serif;color:#fff;cursor:pointer;white-space:nowrap;vertical-align:top;margin-top:1px;
   background:linear-gradient(90deg,var(--violet),var(--rose),var(--violet));background-size:200% 100%;animation:fx-flow 3s linear infinite}
-.fx-more:hover{box-shadow:0 0 16px #7b5cffaa}
+.fx-more:hover{box-shadow:0 0 16px #0f1f3366}
 .fx-more:focus-visible,.fx-x:focus-visible,.fx-go:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
 .fx-dialog{border:0;padding:0;width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border-radius:24px;background:var(--card);color:var(--ink);overflow:auto;overscroll-behavior:contain}
-.fx-dialog::backdrop{background:radial-gradient(circle at 20% 20%,#7b5cff99,transparent 55%),radial-gradient(circle at 85% 80%,#d6336c88,transparent 55%),rgba(5,12,22,.78);backdrop-filter:blur(10px);animation:fx-fade .4s both}
+.fx-dialog::backdrop{background:radial-gradient(circle at 20% 20%,#2d568466,transparent 55%),radial-gradient(circle at 85% 80%,#b5945433,transparent 55%),rgba(5,12,22,.78);backdrop-filter:blur(10px);animation:fx-fade .4s both}
 .fx-closing::backdrop{animation:fx-fade .38s reverse both}
 .fx-media{aspect-ratio:16/9;max-height:42dvh;width:100%;overflow:hidden}
 .fx-media img{width:100%;height:100%;object-fit:cover;display:block;animation:fx-zoom 1.4s cubic-bezier(.2,.8,.2,1) both}
@@ -53,3 +53,15 @@
   .article-card.fx::before,.fx-more,.fx-media img,.fx-full span,.fx-dialog::backdrop{animation:none!important}
   .grid .article-card.fx,.grid .article-card.fx:hover{transform:none}
 }
+
+/* Quiet, formal article cards. Keep the expanded view and Read more behavior. */
+.grid .article-card.fx,.grid .article-card.fx:hover,.grid .article-card.fx:focus-within {
+  transform:none; box-shadow:0 3px 12px rgba(20,40,61,.06);
+}
+.article-card.fx::before,.article-card.fx::after { content:none; animation:none; }
+.fx-more { background:var(--violet); animation:none; color:#fff; }
+.fx-more:hover { background:var(--rose); box-shadow:none; }
+.fx-go { background:var(--violet); color:#fff; }
+.fx-go:hover,.fx-x:hover { transform:none; }
+.fx-dialog::backdrop { background:rgba(10,20,32,.75); backdrop-filter:blur(4px); }
+.fx-media img,.fx-full span { animation:none; }

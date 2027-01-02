@@ -61,30 +61,11 @@ export default function ArticleCard({ a }) {
     return () => { live = false; observer.disconnect(); };
   }, [text]);
 
-  // 3D tilt + spotlight that follows the mouse.
-  const move = (e) => {
-    if (e.pointerType !== 'mouse' || calm()) return;
-    const el = cardRef.current;
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width;
-    const y = (e.clientY - r.top) / r.height;
-    el.style.setProperty('--mx', `${x * 100}%`);
-    el.style.setProperty('--my', `${y * 100}%`);
-    el.style.setProperty('--rx', `${(0.5 - y) * 8}deg`);
-    el.style.setProperty('--ry', `${(x - 0.5) * 10}deg`);
-  };
-  const leave = () => {
-    cardRef.current.style.setProperty('--rx', '0deg');
-    cardRef.current.style.setProperty('--ry', '0deg');
-  };
-
   return (
     <>
       <article
         ref={cardRef}
         className={'card article-card fx' + (from ? ' fx-away' : '')}
-        onPointerMove={move}
-        onPointerLeave={leave}
       >
         <img
           className={ready ? '' : 'sk'}
